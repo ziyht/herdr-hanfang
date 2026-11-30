@@ -112,6 +112,9 @@ export default class Rail extends View {
   init(_props, cx) {
     // 机器折叠(参照 orca 的机器分隔:点机器头折叠整组,localStorage 持久)。
     this.foldedMachines = new Set(JSON.parse(localStorage.getItem("rail.machines.folded") ?? "[]"));
+    // 图标记忆:终端上一个非 shell 程序的图标(命令结束回落 shell 后继续显示,
+    // 直到执行下一条命令)。持久化,重开窗口/重启后仍保留。
+    this.lastProg = JSON.parse(localStorage.getItem("rail.lastProg") ?? "{}");
     this.updateColors(spaces());
     cx.timer.every(1000, (cx) => this.updateColors(spaces()));
     // pi agent 的上下文占比:轮询各 agent 屏幕末尾的页脚(参照 over9k)。
@@ -587,14 +590,31 @@ export default class Rail extends View {
     let eff = rec ? (HERMES_STATE[rec.state] ?? p.status) : p.status;
     if (eff === "done" && p.focused) eff = "idle";
     const color = busy ? t.ansi3 : tone(t, eff);
-    const program = p.program ?? {};
+    let prog = p.program ?? {};
+    if (!prog.shell && (prog.icon || prog.name)) {
+      const prev = this.lastProg[p.terminal];
+      if (!prev || prev.icon !== (prog.icon ?? null) || prev.name !== (prog.name ?? null)) {
+        this.lastProg[p.terminal] = { icon: prog.icon ?? null, tint: !!prog.tint, name: prog.name ?? null };
+        try { localStorage.setItem("rail.lastProg", JSON.stringify(this.lastProg)); } catch { /* 存不下就算了 */ }
+      }
+    }
+    let remembered = false;
+    if (!prog.shell && (prog.icon || prog.name)) {
+      /* 正在跑的命令:正常着色,不改 remembered */
+    } else if (prog.shell && this.lastProg[p.terminal]) {
+      prog = { ...this.lastProg[p.terminal] }; // 回落 shell:沿用上次命令的图标
+      remembered = true; // 记忆态图标用灰调,与「正在跑」区分
+    }
+    const program = prog;
     const { pct } = this.ctxPct(p, rec);
     const hasBar = pct !== undefined;
     const label = p.title || program.name || "终端";
+    const icColor = remembered ? t.muted : color;
     let icon = program.icon
       ? program.tint
-        ? svg(program.icon).size(13).text_color(color)
+        ? svg(program.icon).size(13).text_color(icColor)
         : image(program.icon).size(13)
+            .when(remembered, (el) => el.opacity(0.55))
       : div()
           .text_size(TEXT.caption)
           .text_color(color)
