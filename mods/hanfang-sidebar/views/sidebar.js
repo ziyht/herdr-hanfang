@@ -6,6 +6,7 @@ import { div } from "gpui-kit";
 import { theme } from "herdr";
 import Rail from "./rail.js";
 import { Agents } from "./agents.js";
+import SubagentPanes from "./subagents.js";
 
 const MIN = 0.12; // 任一块最少占 12%
 const MAX = 0.85; // Agents 最多占 85%
@@ -17,6 +18,9 @@ export class Sidebar {
     this.rail.init(props, cx);
     this.agents = new Agents();
     this.agents.init(props, cx);
+    // 通用子代理窗格 watcher(adapters/*.json 描述各工具的日志源)
+    this.subagents = new SubagentPanes();
+    this.subagents.init(props, cx);
     const saved = Number(localStorage.getItem(KEY));
     this.split = Number.isFinite(saved) && saved > MIN && saved < MAX ? saved : 0.5; // Agents 占比
     this.dragging = null;

@@ -1,0 +1,9 @@
+{
+  "id": "hermes",
+  "root": "~/.hermes/cache/delegation/live",
+  "pattern": "task-*.log",
+  "name": "^goal: (.*)$",
+  "done": "final[ ]+\\| end",
+  "max_age_min": 240,
+  "app": "hermes"
+}
