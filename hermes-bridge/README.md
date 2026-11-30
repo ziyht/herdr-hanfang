@@ -42,6 +42,32 @@ model 整轮都在);tmp + `os.replace` 原子替换,UI 不会读到半截文件�
 没更新的记录,用 `.gc` marker 的 mtime 节流到每小时最多一次。
 根目录不再放会话 json 和 `_latest.json`,残留的旧格式由 hook 运行时清掉。
 
+## 子代理镜像窗格(通用 watcher,纯 mod 侧)
+
+子代理跑在进程里、没有终端,但各工具都会把自己的运行日志流式写到文件。汉坊
+侧栏内置一个 watcher(`mods/hanfang-sidebar/views/subagents.js`):每 5 秒扫一遍
+**适配器**声明的来源,发现新任务 → 向右分屏、只读 `tail` 其日志;日志出现结束
+标记 → 关窗格。
+
+适配器 = 一个 JSON,只描述三件事:去哪找、任务名取哪行、什么算结束:
+
+```json
+{ "id": "hermes",
+  "root": "~/.hermes/cache/delegation/live",
+  "pattern": "task-*.log",
+  "name": "^goal: (.*)$",
+  "done": "^final    \\| end",
+  "max_age_min": 240 }
+```
+
+接新工具(Claude Code / Codex …)只加一个 JSON 到
+`mods/hanfang-sidebar/adapters/`,不改代码(该目录在符号链接下 = 仓库本身)。
+
+- 不用 Hermes hook、不用 allowlist 授权、不依赖进程环境——触发源就是文件系统
+- 分屏拆在当前聚焦窗格右侧,同时最多 4 个;窗格里是只读尾随
+- 已知边界:最多 5 秒延迟;`done` 正则只匹配该工具日志的结束行格式,
+  新工具适配时按自己的格式写
+
 ## 安装
 
 ```sh

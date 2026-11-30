@@ -11,6 +11,7 @@
 """
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -88,12 +89,36 @@ def state_of(event, payload):
     return None
 
 
+def _terminal_for_pid(pid):
+    try:
+        with open(os.path.join(STATUS_DIR, "terminals", "%d.json" % pid), encoding="utf-8") as f:
+            return str((json.load(f) or {}).get("terminal") or "").strip() or None
+    except (OSError, ValueError):
+        return None
+
+
 def term_key():
     """HC_TERMINAL_ID → 记录文件名;无终端环境返回 None(不落盘)。
 
-    `/` 换成 `_`:id 要直接当文件名用。
+    `/` 换成 `_`:id 要直接当文件名用。hook 子进程拿不到 HC_TERMINAL_ID
+    (hermes 会清洗 hook 环境),沿进程树向上找启动器写的 pid → 终端映射
+    (`terminals/<pid>.json`,见 hermes 启动器脚本);hermes 要经过好几层进程。
     """
     tid = (os.environ.get("HC_TERMINAL_ID") or "").strip()
+    if not tid:
+        pid = os.getppid()
+        for _ in range(8):
+            tid = _terminal_for_pid(pid) or ""
+            if tid:
+                break
+            try:
+                out = subprocess.run(["ps", "-o", "ppid=", "-p", str(pid)],
+                                     capture_output=True, text=True, timeout=3).stdout.strip()
+                pid = int(out) if out else 0
+            except Exception:
+                pid = 0
+            if pid <= 1:
+                break
     if not tid:
         return None
     return tid.replace("/", "_")
@@ -164,6 +189,17 @@ def maybe_gc(now):
                     continue
     except OSError:
         return
+    # 启动器写的 pid → 终端映射:死进程的旧文件一天后清掉
+    try:
+        with os.scandir(os.path.join(STATUS_DIR, "terminals")) as entries:
+            for ent in entries:
+                try:
+                    if ent.stat().st_mtime < now - 86400:
+                        os.unlink(ent.path)
+                except OSError:
+                    continue
+    except OSError:
+        pass
     try:
         with open(GC_MARKER, "w", encoding="utf-8") as f:
             f.write(str(int(now)))
@@ -211,6 +247,14 @@ def main():
     event = payload.get("hook_event_name") or payload.get("event") or ""
     if event not in EVENTS:
         return
+    if os.path.exists(os.path.join(STATUS_DIR, "herdr-status.debug")):
+        try:
+            with open(os.path.join(STATUS_DIR, "herdr-status.log"), "a", encoding="utf-8") as f:
+                f.write("%d %s pid=%d ppid=%d env_term=%r key=%r\n" % (
+                    int(time.time()), event, os.getpid(), os.getppid(),
+                    (os.environ.get("HC_TERMINAL_ID") or "")[:12], term_key()))
+        except OSError:
+            pass
     # 真实 wire 格式:字段在顶层(旧版/合成样例会包一层 extra)——两层合并后再判,
     # 否则 post_api_request 的 finish_reason / assistant_tool_call_count 读不到,
     # 每个事件都落回默认值 working,回合结束后图标一直闪。
