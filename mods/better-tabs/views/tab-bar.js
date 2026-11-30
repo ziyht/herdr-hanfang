@@ -150,8 +150,11 @@ export const tabBarMethods = {
     if (w?.platform !== "macos" || w.titlebar !== "none" || w.fullscreen || !root?.traffic_lights)
       return 10;
     const sidebar = find(root, "sidebar");
+    // 侧栏占着窗口左侧时,标签条排在它右边,不可能和红绿灯重叠,不预留。
+    // (traffic_lights 是物理像素、侧栏宽是逻辑像素,相减会空出一块——汉坊本地微调)
+    if (sidebar && !sidebar.hidden) return 10;
     const lights = (root.traffic_lights[0] + 64) / (settings().zoom || 1);
-    return Math.max(10, lights - (sidebar?.hidden ? 0 : (sidebar?.size?.px ?? 0)));
+    return Math.max(10, lights - (sidebar?.size?.px ?? 0));
   },
 
   render() {
