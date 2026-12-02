@@ -229,7 +229,7 @@
                       "id": "browser",
                       "type": "block",
                       "content": {
-                        "mod": "better-files"
+                        "mod": "hanfang-files"
                       }
                     }
                   ],
