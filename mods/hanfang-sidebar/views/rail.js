@@ -790,6 +790,22 @@ export default class Rail extends View {
             .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(m, cx); })
             .child(st?.busy ? "重连中…" : "重连"),
         ))
+      .when(!dead, (el) =>
+        el.child(
+          // 机器右侧的「+」:在该机器上新建 space(断连机器不显示,那里给的是「重连」)。
+          div()
+            .id(`rail-machine-new-${isLocal ? "local" : m}`)
+            .flex_none()
+            .px(4)
+            .rounded(4)
+            .cursor_pointer()
+            .text_color(t.dim)
+            .hover((st) => st.bg(t.hover).text_color(t.foreground))
+            .when(this.pressed === null, (el2) => el2.tooltip(`${isLocal ? "本机" : m} 上新建 space`))
+            .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: isLocal ? "" : m }); })
+            .child("+"),
+        ),
+      )
       .when(folded, (el) => el.child(div().flex_none().text_size(10.5).text_color(t.dim).child(String(count))))
       .child(
         div()
@@ -917,10 +933,11 @@ export default class Rail extends View {
       out.push(this.spaceRow(s, t, i));
       out.push(this.chips(s, t, i));
     }
-    // 注册了但当前没有 space 挂靠的断连机器(其 space 被并入本机组):尾部补灰态分组头。
+    // 注册了但当前没有 space 挂靠的机器:尾部补分组头。
+    // 断连的(unavailable)显示「无法连接」;已连接但还没开 space 的(新加机器)也要能看见、能点开。
     for (const [name, layout] of mstate) {
-      if (!shown.has(name) && layout === "unavailable") {
-        out.push(this.machineHeader(name, t, false, false, "unavailable"));
+      if (!shown.has(name)) {
+        out.push(this.machineHeader(name, t, false, false, layout ?? "ready"));
       }
     }
     return out;
@@ -934,7 +951,7 @@ export default class Rail extends View {
       .min_h(0)
       .bg(t.chrome)
       .text_size(13)
-      .child(this.header(t))
+      // 顶层「空间 · Agents N」栏已移除(没什么用;新建空间改走各机器分组头右侧的「+」)。
       .child(
         v_flex()
           .id("rail-body")
