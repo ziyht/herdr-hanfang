@@ -2,7 +2,7 @@
 // belongs in the code editor it can open.
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex, Editor, EditorState, Scrollbar, v_virtual_list } from "gpui-base";
-import { appHome, exec, focused, layout, panes, readTextFile, setShared, shared, theme } from "herdr";
+import { appHome, exec, focused, layout, panes, readTextFile, setShared, settings, shared, theme } from "herdr";
 import {
   baseName,
   buildRows,
@@ -27,6 +27,13 @@ const CHAR_WIDTH = 0.62; // Of the code font's size, to size the sideways scroll
 const LINE_COLUMNS = 6; // The number column and a margin, in the same units.
 const rowHeight = () => Math.round(codeSize() * 1.6);
 const REMOVED_ROW = 8;
+// 行号列与正文起点共用同一个实际盒宽;CHAR_WIDTH 负责把文本 x 换算成等宽列。
+const zoom = () => Number(settings().zoom) || 1;
+// codeSize() 是缩放前的逻辑值;Herdr 渲染时会再乘 zoom,所以量到屏幕上的实际尺寸要乘 zoom。
+const lineNumberWidth = () => codeSize() * 3.5;
+const charWidth = () => codeSize() * CHAR_WIDTH * zoom();
+const textLeft = () => (3 + lineNumberWidth()) * zoom();
+const selectionColor = (t) => t.selection ?? t.hover;
 
 // $1 the file, $2 its copy, $3 the copy of what this tab showed before. No file name reaches
 // the script itself, and only the cache's own copies are ever removed.
@@ -40,6 +47,7 @@ const SYNTAX_PALETTE = {
   type: "#e0af68", variable: "#c0caf5", operator: "#89ddff", punctuation: "#89907a",
   heading: "#7aa2f7", strong: "#bbc3f0", emphasis: "#bb9af7", code: "#9ece6a",
   quote: "#565f89", list: "#ff9e64", link: "#7dcfff",
+  tag: "#bb9af7", attribute: "#e0af68", property: "#7dcfff",
 };
 
 export const viewerMethods = {
@@ -88,6 +96,7 @@ export const viewerMethods = {
     if (file.path !== this.file?.path) {
       this.file = file;
       this.text = undefined;
+      this.clearViewerSelection();
       this.problem = null;
       this.code?.release();
       this.code = null;
@@ -144,11 +153,13 @@ export const viewerMethods = {
       if (shown.problem) {
         this.problem = shown.problem;
         this.text = undefined;
+        this.clearViewerSelection();
         this.code?.release();
         this.code = null;
       } else if (shown.text !== this.text) {
         this.problem = null;
         this.text = shown.text;
+        this.clearViewerSelection();
         if (!this.gutterOn) {
           if (this.code) this.code.set_value(shown.text);
           else this.code = this.newCode(file, shown.text);
@@ -213,20 +224,32 @@ export const viewerMethods = {
     const lines = this.fileLines();
     const runs = this.lineRuns(lines);
     const rows = buildRows(lines, this.hunks ?? [], this.openHunks);
+    this.viewerRows = rows;
     const height = rowHeight();
     const sized = rows.some((row) => row.type === "removed")
       ? rows.map((row) => (row.type === "removed" ? REMOVED_ROW : height))
       : height;
+    // 只有 diff 的折起行会改高度;提前算好每一行顶部,拖动时用二分查找落点。
+    const tops = Array.isArray(sized)
+      ? sized.reduce((list, size, i) => {
+          list.push(i ? list[i - 1] + sized[i - 1] : 0);
+          return list;
+        }, [])
+      : null;
     const listId = `viewer-lines-${this.viewerId}-${this.file.path}`;
     const list = v_virtual_list(
       listId,
       rows.length,
       sized,
       (i) => rows[i].key,
-      (range) => rows.slice(range.start, range.end).map((row) => this.fileRow(row, runs)),
+      (range) => rows.slice(range.start, range.end).map((row, i) => this.fileRow(row, runs, range.start + i)),
     )
       // A handler per list, not per row: Herdr's virtual lists allow no handlers in a row.
-      .on_item_click((key, cx) => this.toggleChange(rows.find((row) => row.key === key), cx))
+      .on_item_click((key, cx) => {
+        if (this.viewerSuppressClick) return;
+        this.toggleChange(rows.find((row) => row.key === key), cx);
+      })
+      .track_scroll(this.viewerScroll)
       .size_full();
     const widest = lines.reduce((most, line) => Math.max(most, line.length), 0);
     return div()
@@ -237,6 +260,8 @@ export const viewerMethods = {
       .relative()
       .font_family(codeFont())
       .text_size(codeSize())
+      .track_focus(this.viewerFocus)
+      .on_key_down((event, cx) => this.viewerKey(event, cx))
       .child(
         div()
           .id("viewer-x")
@@ -244,13 +269,203 @@ export const viewerMethods = {
           .overflow_x_scrollbar()
           .child(
             div()
+              .id("viewer-select")
               .w_full()
-              .min_w(Math.max(300, (widest * CHAR_WIDTH + LINE_COLUMNS) * codeSize()))
+              .min_w(Math.max(300, widest * charWidth() + LINE_COLUMNS * codeSize()))
               .h_full()
+              .cursor_text()
+              .on_mouse_down("left", (event, cx) => this.viewerMouseDown(event, cx, rows, tops, sized))
+              .on_window_mouse_move((event, cx) => this.viewerMouseMove(event, cx, rows, tops, sized))
+              .on_window_mouse_up("left", (event, cx) => this.viewerMouseUp(event, cx, rows, tops, sized))
               .child(list),
           ),
       )
       .child(Scrollbar.vertical(listId).viewport_from_layout().absolute().inset_0());
+  },
+
+  // 文件换页或磁盘上的内容变了,旧坐标就不再指向同一段正文。
+  clearViewerSelection() {
+    this.viewerSelection = null;
+    this.viewerDragging = false;
+    this.viewerSuppressClick = false;
+  },
+
+  // 事件坐标是屏幕逻辑 px(已含 zoom);sized/tops/offset 是脚本写的布局 px(未含 zoom)。
+  // 列:屏幕 x 直接减屏幕上的正文起点、除屏幕上的字符宽。
+  // 行:把滚动量换算到屏幕 px 相加,再除回布局 px 定位行。
+  viewerPointFor(event, rows, tops, sized) {
+    if (!event.local_position || !rows.length) return null;
+    const z = zoom();
+    const x = event.local_position.x;
+    const y = (event.local_position.y + (this.viewerScroll?.offset().y ?? 0) * z) / z;
+    let row = 0;
+    if (typeof sized === "number") {
+      row = Math.max(0, Math.min(rows.length - 1, Math.floor(y / sized)));
+    } else {
+      let low = 0;
+      let high = rows.length - 1;
+      while (low < high) {
+        const middle = Math.ceil((low + high) / 2);
+        if (tops[middle] <= y) low = middle;
+        else high = middle - 1;
+      }
+      row = Math.max(0, low);
+    }
+    const text = rows[row]?.text ?? "";
+    const col = Math.max(0, Math.min(text.length, Math.round((x - textLeft()) / charWidth())));
+    return { row, col };
+  },
+
+  viewerPointOrder(a, b) {
+    return a.row - b.row || a.col - b.col;
+  },
+
+  viewerSelectionPoints(rows = this.viewerRows) {
+    const selection = this.viewerSelection;
+    if (!selection || !rows.length) return null;
+    const clamp = (point) => {
+      const row = Math.max(0, Math.min(rows.length - 1, point.row));
+      const length = (rows[row].text ?? "").length;
+      return { row, col: Math.max(0, Math.min(length, point.col)) };
+    };
+    const anchor = clamp(selection.anchor);
+    const focus = clamp(selection.focus);
+    return this.viewerPointOrder(anchor, focus) <= 0
+      ? { start: anchor, end: focus }
+      : { start: focus, end: anchor };
+  },
+
+  // 双击只取连续的 \w;点在词尾时向左看一格,避免差一位选不中。
+  viewerWordSelection(point, rows) {
+    const text = rows[point.row]?.text ?? "";
+    let at = point.col;
+    if (!/\w/.test(text[at] ?? "") && at > 0 && /\w/.test(text[at - 1] ?? "")) at--;
+    if (!/\w/.test(text[at] ?? "")) return { anchor: point, focus: point };
+    let start = at;
+    let end = at + 1;
+    while (start > 0 && /\w/.test(text[start - 1])) start--;
+    while (end < text.length && /\w/.test(text[end])) end++;
+    return { anchor: { row: point.row, col: start }, focus: { row: point.row, col: end } };
+  },
+
+  viewerMouseDown(event, cx, rows, tops, sized) {
+    this.viewerFocus.focus();
+    this.viewerSuppressClick = false;
+    const point = this.viewerPointFor(event, rows, tops, sized);
+    if (!point) return;
+    if (event.click_count >= 3) {
+      const text = rows[point.row]?.text ?? "";
+      this.viewerSelection = {
+        anchor: { row: point.row, col: 0 },
+        focus: { row: point.row, col: text.length },
+      };
+      this.viewerDragging = false;
+      this.viewerSuppressClick = true;
+    } else if (event.click_count === 2) {
+      this.viewerSelection = this.viewerWordSelection(point, rows);
+      this.viewerDragging = false;
+      this.viewerSuppressClick = true;
+    } else if (event.modifiers.shift && this.viewerSelection) {
+      this.viewerSelection = { anchor: this.viewerSelection.anchor, focus: point };
+      this.viewerDragging = false;
+      this.viewerSuppressClick = true;
+    } else {
+      this.viewerSelection = { anchor: point, focus: point };
+      this.viewerDragging = true;
+    }
+    cx.notify();
+  },
+
+  viewerMouseMove(event, cx, rows, tops, sized) {
+    if (!this.viewerDragging) return;
+    if (event.pressed_button !== "left") {
+      this.viewerDragging = false;
+      return;
+    }
+    const point = this.viewerPointFor(event, rows, tops, sized);
+    if (!point || !this.viewerSelection) return;
+    if (this.viewerPointOrder(point, this.viewerSelection.focus) === 0) return;
+    this.viewerSelection = { anchor: this.viewerSelection.anchor, focus: point };
+    this.viewerSuppressClick = true;
+    cx.notify();
+  },
+
+  viewerMouseUp(event, cx, rows, tops, sized) {
+    if (!this.viewerDragging) return;
+    const point = this.viewerPointFor(event, rows, tops, sized);
+    if (point && this.viewerSelection) this.viewerSelection = { anchor: this.viewerSelection.anchor, focus: point };
+    this.viewerDragging = false;
+    cx.notify();
+  },
+
+  viewerKey(event, cx) {
+    if (event.keystroke === "cmd-a") {
+      const rows = this.viewerRows ?? [];
+      if (rows.length) {
+        this.viewerSelection = {
+          anchor: { row: 0, col: 0 },
+          focus: { row: rows.length - 1, col: (rows[rows.length - 1].text ?? "").length },
+        };
+        this.viewerDragging = false;
+        this.viewerSuppressClick = false;
+        cx.notify();
+      }
+      cx.stop_propagation();
+    } else if (event.keystroke === "cmd-c") {
+      const text = this.viewerSelectionText();
+      if (text) cx.write_to_clipboard(text);
+      cx.stop_propagation();
+    }
+  },
+
+  viewerSelectionText() {
+    const rows = this.viewerRows ?? [];
+    const range = this.viewerSelectionPoints(rows);
+    if (!range || this.viewerPointOrder(range.start, range.end) === 0) return "";
+    const text = [];
+    for (let row = range.start.row; row <= range.end.row; row++) {
+      const line = rows[row]?.text ?? "";
+      const from = row === range.start.row ? range.start.col : 0;
+      const to = row === range.end.row ? range.end.col : line.length;
+      text.push(line.slice(Math.min(from, line.length), Math.min(to, line.length)));
+    }
+    return text.join("\n");
+  },
+
+  // 按行列区间切 token run,颜色仍跟原 run 走,只给命中片段铺选区底色。
+  // 相邻的同色片段合并,减少 flex 里相邻行内块的数量(GPUI 在边界处会吞空白)。
+  selectedRuns(row, runs) {
+    const points = this.viewerSelectionPoints();
+    if (!points || row < points.start.row || row > points.end.row) return runs.map((run) => ({ ...run, selected: false }));
+    const from = row === points.start.row ? points.start.col : 0;
+    const to = row === points.end.row ? points.end.col : Infinity;
+    if (to <= from) return runs.map((run) => ({ ...run, selected: false }));
+    const pieces = [];
+    const push = (text, kind, selected) => {
+      if (!text) return;
+      const last = pieces[pieces.length - 1];
+      if (last && last.kind === kind && last.selected === selected) last.text += text;
+      else pieces.push({ text, kind, selected });
+    };
+    let at = 0;
+    for (const run of runs) {
+      const text = run.text ?? "";
+      const start = at;
+      const end = at + text.length;
+      // 选区与这个 run 不相交时,整段原样保留;否则 ss/se 一定落在 [start,end] 内,
+      // 后面的 slice 才不会拿到负索引(JS 的负索引是从尾部取,会截出错误的字符)。
+      if (to <= start || from >= end) {
+        push(text, run.kind, false);
+      } else {
+        const selectedStart = Math.max(start, from);
+        const selectedEnd = Math.min(end, to);
+        if (selectedStart > start) push(text.slice(0, selectedStart - start), run.kind, false);
+        push(text.slice(selectedStart - start, selectedEnd - start), run.kind, true);
+        if (end > selectedEnd) push(text.slice(selectedEnd - start), run.kind, false);
+      }
+      at = end;
+    }
+    return pieces.length ? pieces : [{ text: " ", kind: null, selected: false }];
   },
 
   // Only a change that replaced something has anything to open.
@@ -301,7 +516,7 @@ export const viewerMethods = {
     }
   },
 
-  fileRow(row, lineRuns) {
+  fileRow(row, lineRuns, rowIndex) {
     const t = theme();
     if (row.type === "removed")
       return h_flex()
@@ -319,8 +534,9 @@ export const viewerMethods = {
       : row.hunk
         ? { added: t.ansi2, changed: open ? t.ansi2 : t.ansi3 }[row.hunk.kind]
         : null;
-    const SYNTAX = syntaxColors(t);
+    const SYNTAX = { ...syntaxColors(t), ...SYNTAX_PALETTE }; // 汉坊:行列表也优先用专用色板,不跟 UI 主题色走
     const runs = old ? [{ text: row.text, kind: "old" }] : this.rowRuns(row, lineRuns);
+    const pieces = this.selectedRuns(rowIndex, runs);
     return h_flex()
       .id(`viewer-${row.key}`)
       .h(rowHeight())
@@ -338,7 +554,7 @@ export const viewerMethods = {
       )
       .child(
         div()
-          .w(codeSize() * 3.5)
+          .w(lineNumberWidth())
           .pr(codeSize())
           .flex_none()
           .text_right()
@@ -351,11 +567,12 @@ export const viewerMethods = {
           .min_w(0)
           .whitespace_nowrap()
           .children(
-            runs.map((run) =>
+            pieces.map((run) =>
               div()
                 .flex_none()
                 .whitespace_nowrap()
                 .text_color(run.kind === "old" ? t.ansi1 : (SYNTAX[run.kind] ?? t.foreground))
+                .when(run.selected, (el) => el.bg(selectionColor(t)))
                 .child(run.text || " "),
             ),
           ),

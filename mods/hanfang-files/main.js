@@ -13,7 +13,7 @@
 // files/model.js says what the data means; views/ui.js holds every look but the token
 // colours: syntax.js colours the file view's code, and Better Changes has the same file.
 import { View } from "gpui-kit";
-import { TextareaState } from "gpui-base";
+import { TextareaState, VirtualListScrollHandle } from "gpui-base";
 import { appHome, exec, nextCommand, props, setShared, shared, spaces } from "herdr";
 import { loadSettings, duration } from "./settings.js";
 import { followFileIcons } from "./files/file-icons.js";
@@ -26,8 +26,8 @@ import { treeMethods } from "./views/tree.js";
 import { viewerMethods } from "./views/viewer.js";
 import { contextMenuMethods } from "./views/context-menu.js";
 
-// 汉坊:gutter=false 走只读 Editor(可划选/复制),原版行列表不可选中
-const DEFAULT_SETTINGS = { refresh: { tree: "10s", file: "2s" }, editors: [], gutter: false, markdown: "preview" };
+// 汉坊:gutter=true 走带语法色的行列表,现在也可划选/复制;false 仍保留只读 Editor 路径。
+const DEFAULT_SETTINGS = { refresh: { tree: "10s", file: "2s" }, editors: [], gutter: true, markdown: "preview" };
 const SYNC_MS = 300;
 
 class BetterFiles extends View {
@@ -58,6 +58,13 @@ class BetterFiles extends View {
     this.markdownDefault = DEFAULT_SETTINGS.markdown;
     this.hunks = [];
     this.openHunks = new Set();
+    // 正文的键盘焦点与虚拟列表滚动位置都要跨 render 存活,所以只能在 init 里建。
+    this.viewerFocus = cx.focus_handle();
+    this.viewerScroll = VirtualListScrollHandle.new();
+    this.viewerSelection = null;
+    this.viewerDragging = false;
+    this.viewerSuppressClick = false;
+    this.viewerRows = [];
     this.syncViewer(cx);
     cx.timer.every(SYNC_MS, (cx) => this.syncViewer(cx));
     cx.spawn(async (cx) => {
