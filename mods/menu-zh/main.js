@@ -64,6 +64,7 @@ function items(p, git) {
     case "space":
       return [
         ["重命名", "space.rename", { id: tg.id }],
+        ["编辑标签…", "tags", { kind: "space", id: tg.id }],
         ...(git ? [["新建工作树", "worktree", { space: tg.id, action: "new" }], ["打开工作树", "worktree", { space: tg.id, action: "open" }]] : []),
         ...(git === "linked" ? [["移除工作树", "worktree", { space: tg.id, action: "remove" }]] : []),
         ["关闭", "space.close", { id: tg.id }],
@@ -81,7 +82,8 @@ function items(p, git) {
 }
 
 function menuIcon(command) {
-  const name = command.endsWith(".close") ? "x" : command.endsWith(".rename") ? "square-pen" : command.endsWith(".new") ? "plus" : command === "worktree" ? "git-branch" : command === "app.help" ? "terminal" : command === "app.theme" ? "settings" : command === "pane.split" ? "panel-right" : command === "pane.zoom" ? "square" : "terminal";
+  const name = command === "tags" ? "tag" : command.endsWith(".close") ? "x" : command.endsWith(".rename") ? "square-pen" : command.endsWith(".new") ? "plus" : command === "worktree" ? "git-branch" : command === "app.help" ? "terminal" : command === "app.theme" ? "settings" : command === "pane.split" ? "panel-right" : command === "pane.zoom" ? "square" : "terminal";
+  if (command === "tags") return "mods/hanfang-sidebar/icons/tag.svg";
   return `mods/workspace-chrome-zh/${name}.svg`;
 }
 
@@ -114,7 +116,11 @@ export default class Menu extends View {
     if (!it) return;
     closeOverlay(props()?.overlay);
     if (it[1] === "worktree") openOverlay({ mod: "worktree-zh", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
-    else run(it[1], it[2]);
+    else if (it[1] === "tags") {
+      const a = it[2];
+      const name = a.kind === "space" ? (spaces().find((s) => s.id === a.id)?.name ?? "") : (panes().find((p) => p.pane === a.pane)?.name ?? a.terminal ?? "");
+      openOverlay({ mod: "hanfang-sidebar", kind: "popup", width: 320, height: 220, props: { view: "tag-editor", kind: a.kind, key: a.kind === "space" ? a.id : a.terminal, name } });
+    } else run(it[1], it[2]);
   }
 
   render(cx) {

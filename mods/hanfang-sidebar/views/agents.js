@@ -17,6 +17,7 @@ import {
   setAgentOrder,
   window,
   layout,
+  machines,
 } from "herdr";
 
 // ── Hermes 会话桥(与轨道同源:~/.hermes/herdr-status/term/<terminal>.json)──
@@ -33,6 +34,8 @@ function isHermesAgent(a) {
 const HERMES_STATE = { working: "working", done: "done", idle: "idle", error: "idle", blocked: "blocked" };
 import { findNode } from "./find-node.js";
 import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption } from "./ui.js";
+import { effectiveTags, loadTags, loadFilter, matches } from "../tags.js";
+import { TagRow } from "./tag-ui.js";
 
 // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
 const narrow = () => (findNode(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
@@ -439,11 +442,23 @@ export class Agents {
     const now = Date.now();
     // hermes:面板 OSC 恒 idle(launcher 只报一次),用会话记录覆盖状态,
     // 与 spaces-rail-zh 的闪烁判定一致。
-    const unordered = agents().map((a) => {
+    // 标签筛选:与轨道共用 shared("hanfang.tags.filter")。
+    const io = { shared, setShared };
+    const filter = loadFilter(io);
+    const store = loadTags(io);
+    const tagCtx = { spaces: spaces(), machines: machines(), panes: panes() };
+    const unorderedAll = agents().map((a) => {
       if (!isHermesAgent(a)) return a;
       const st = this.hermesStatusOf(a);
       return st ? { ...a, status: st === "done" && a.focused ? "idle" : st } : a;
     });
+    const unordered = filter.length
+      ? unorderedAll.filter((a) => {
+          // agent 的终端地址就是标签 key(space 继承已经算进有效标签)
+          const tags = effectiveTags(store, "term", a.address, tagCtx);
+          return matches(tags, filter);
+        })
+      : unorderedAll;
     this.listed = new Map(unordered.map((a) => [a.address, a.status]));
     this.track(unordered, now);
     this.hold(unordered);
@@ -646,6 +661,8 @@ export class Agents {
     const when = this.since(a);
     // An agent on another machine (`vps/t7`) says which.
     const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
+    // 标签:只画这个终端自己打的(自动/继承的都太吵);最多 1 个。
+    const tags = (loadTags({ shared, setShared })?.term?.[a.address] ?? []).map((value) => ({ value, label: value, kind: "user" }));
     return h_flex()
       .id(`ag-${a.address}`)
       .px(8)
@@ -679,6 +696,7 @@ export class Agents {
             .child(duration(view.now - when)),
         ),
       )
+      .when(tags.length > 0, (el) => el.child(TagRow(tags, t, { max: 1 })))
       .child(this.status(t, a, view.byPriority && !this.pins.includes(a.address)));
   }
 

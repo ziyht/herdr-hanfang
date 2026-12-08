@@ -6,8 +6,9 @@ import { Agents } from "./views/agents.js";
 import { Sidebar } from "./views/sidebar.js";
 import { Footer } from "./views/footer.js";
 import { PanelToggle } from "./views/panel-toggle.js";
+import { TagEditor, TagPicker } from "./views/tag-ui.js";
 
-const PARTS = { sidebar: Sidebar, agents: Agents, footer: Footer, "panel-toggle": PanelToggle };
+const PARTS = { sidebar: Sidebar, agents: Agents, footer: Footer, "panel-toggle": PanelToggle, "tag-editor": TagEditor, "tag-picker": TagPicker };
 
 export default class BetterSidebar extends View {
   init(given, cx) {

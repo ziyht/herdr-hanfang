@@ -5,6 +5,8 @@ import { div, svg, image, View } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, machines, panes, agents, terminals, run, openOverlay, closeOverlay, theme, settings, shared, setShared, hc, readTextFile, home, exec, playSound } from "herdr";
 import { PRStatusObserver, prPlaceKey, prAppearance } from "../git/pr-status.js";
+import { effectiveTags, loadTags, loadFilter, saveFilter, matches, pruneOrphans, saveTags } from "../tags.js";
+import { TagChip, TagRow, openTagEditor, openTagPicker } from "./tag-ui.js";
 
 const TEXT = { caption: 11, label: 12.8 };
 
@@ -116,7 +118,12 @@ export default class Rail extends View {
     // 直到执行下一条命令)。持久化,重开窗口/重启后仍保留。
     this.lastProg = JSON.parse(localStorage.getItem("rail.lastProg") ?? "{}");
     this.updateColors(spaces());
-    cx.timer.every(1000, (cx) => this.updateColors(spaces()));
+    this.tags = loadTags({ shared, setShared });
+    this.filter = loadFilter({ shared, setShared });
+    cx.timer.every(1000, (cx) => {
+      this.updateColors(spaces());
+      this.pruneTags();
+    });
     // pi agent 的上下文占比:轮询各 agent 屏幕末尾的页脚(参照 over9k)。
     // 拖动排序状态:pressed = 按下的空间下标,over = 指针所在行,dragged = 刚拖过(抑制随后的 click)
     this.pressed = null;
@@ -159,6 +166,112 @@ export default class Rail extends View {
       spaces().filter((s) => this.place(s).folder).map((s) => this.place(s)),
       cx,
     );
+  }
+
+  // ── 标签 ──────────────────────────────────────────────────────────────
+  // 上下文快照:tags.js 不 import herdr,数据由这里每次算标签时传入。
+  tagCtx() {
+    return { spaces: spaces(), machines: machines(), panes: panes() };
+  }
+
+  // 某一级「自己打的」用户标签(不含自动、不含继承):行上画的就是这些。
+  ownTags(kind, key) {
+    this.tags = loadTags({ shared, setShared });
+    return (this.tags?.[kind]?.[key] ?? []).map((value) => ({ value, label: value, kind: "user" }));
+  }
+
+  // 某一级的有效标签(含继承)。kind: "machine" | "space" | "term"
+  // 每次从 shared 读最新:弹层里加/删标签后,下一个渲染立即生效。
+  tagsOf(kind, key) {
+    this.tags = loadTags({ shared, setShared });
+    return effectiveTags(this.tags, kind, key, this.tagCtx());
+  }
+
+  // 孤儿清理:空间/机器/终端没了,标签跟着删(和 space.colors 一个节奏)。
+  pruneTags() {
+    const next = pruneOrphans(this.tags, this.tagCtx());
+    if (next) {
+      this.tags = next;
+      saveTags({ shared, setShared }, next);
+    }
+  }
+
+  // 筛选:点 chip 切换;AND 匹配;筛选值与标签一样大小写不敏感。
+  toggleFilter(value, cx) {
+    const norm = (v) => String(v).toLowerCase();
+    const has = this.filter.map(norm).includes(norm(value));
+    this.filter = has ? this.filter.filter((v) => norm(v) !== norm(value)) : [...this.filter, value];
+    saveFilter({ shared, setShared }, this.filter);
+    cx.notify();
+  }
+
+  clearFilter(cx) {
+    this.filter = [];
+    saveFilter({ shared, setShared }, []);
+    cx.notify();
+  }
+
+  // 标签工具条:左筛选按钮(始终在),有筛选时中间是已选 chip、右边清空。
+  tagToolBar(t) {
+    return h_flex()
+      .id("rail-tag-bar")
+      .flex_none()
+      .h(24)
+      .mx(8)
+      .mb(2)
+      .px(2)
+      .gap(4)
+      .items_center()
+      .rounded(6)
+      .child(
+        h_flex()
+          .id("rail-tag-button")
+          .size(20)
+          .flex_none()
+          .rounded(5)
+          .items_center()
+          .justify_center()
+          .cursor_pointer()
+          .text_color(this.filter.length ? t.accent : t.dim)
+          .hover((s) => s.bg(t.hover).text_color(t.foreground))
+          .when(this.pressed === null, (el) => el.tooltip("按标签筛选"))
+          .on_click((_e, cx) => { cx.stop_propagation(); openTagPicker(); })
+          .child(svg("mods/hanfang-sidebar/icons/tag.svg").size(12).flex_none()),
+      )
+      .when(this.filter.length, (el) =>
+        el
+          .children(this.filter.map((v) => TagChip(this.tagValueToTag(v, t), t, { onClick: (cx) => this.toggleFilter(v, cx) })))
+          .child(div().flex_1())
+          .child(
+            div()
+              .id("rail-tag-clear")
+              .flex_none()
+              .px(4)
+              .text_size(10)
+              .text_color(t.dim)
+              .cursor_pointer()
+              .hover((s) => s.text_color(t.foreground))
+              .on_click((_e, cx) => this.clearFilter(cx))
+              .child("清空"),
+          ),
+      );
+  }
+
+  // 筛选条里一个 value → 药丸:按前缀判断是 machine / space / user。
+  tagValueToTag(value, t) {
+    if (value.startsWith("machine:")) return { value, label: value.slice(8), kind: "machine" };
+    if (value.startsWith("space:")) return { value, label: value.slice(6), kind: "space" };
+    return { value, label: value, kind: "user" };
+  }
+
+  // 一个空间在当前筛选下是否显示:自己的有效标签要命中全部筛选值。
+  spaceMatches(s) {
+    return matches(this.tagsOf("space", s.id), this.filter);
+  }
+
+  // 一个终端在当前筛选下是否显示。
+  termMatches(p) {
+    return matches(this.tagsOf("term", p.terminal), this.filter);
   }
 
   // 空间行右端的 PR 徽标:状态图标着状态色,悬停出标题,点击开浏览器。
@@ -429,6 +542,11 @@ export default class Rail extends View {
           .text_color(s.active ? t.foreground : t.muted)
           .child(s.name),
       )
+      // 空间只显示自己打的用户标签(不显示从机器继承的,否则层层堆叠很乱)。
+      .when(this.filter.length === 0, (el) => {
+        const tags = this.ownTags("space", s.id);
+        return tags.length ? el.child(TagRow(tags, t, { max: 2 })) : el;
+      })
       .child(
         div()
           .flex_none()
@@ -691,8 +809,9 @@ export default class Rail extends View {
 
   chips(s, t, i) {
     // 按标签页分组:一个 tab 内的多个窗格(拆分)框进同一个背景框,表示是一起的。
+    // 有标签筛选时,只画命中的终端(空间本身仍显示,保持层级不跳)。
     const groups = (s.tabs ?? [])
-      .map((tab) => panes().filter((p) => p.tab === tab.id && p.terminal))
+      .map((tab) => panes().filter((p) => p.tab === tab.id && p.terminal && (this.filter.length === 0 || this.termMatches(p))))
       .filter((ps) => ps.length > 0);
     const all = groups.flat();
     const part = (ps, i) => {
@@ -754,6 +873,10 @@ export default class Rail extends View {
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
       .when(this.pressed === null, (el) => el.tooltip(dead ? (st?.error ? `${m} 无法连接:${st.error}` : `${m} 无法连接`) : folded ? "展开分组" : "折叠分组"))
+      .on_mouse_down("right", (_e, cx) => {
+        cx.stop_propagation();
+        openTagEditor("machine", key, isLocal ? "本机" : m);
+      })
       .on_click((_e, cx) => {
         if (!this.foldedMachines.delete(key)) this.foldedMachines.add(key);
         localStorage.setItem("rail.machines.folded", JSON.stringify([...this.foldedMachines]));
@@ -776,6 +899,11 @@ export default class Rail extends View {
           .text_color(dead ? t.dim : t.foreground)
           .child(isLocal ? "本机" : m),
       )
+      // 机器只显示自己打的用户标签:自动标签和行名重复、继承的更会层层堆叠,都不画。
+      .when(this.filter.length === 0, (el) => {
+        const tags = this.ownTags("machine", key);
+        return tags.length ? el.child(TagRow(tags, t, { max: 2 })) : el;
+      })
       .when(dead, (el) =>
         el.child(
           div()
@@ -864,94 +992,68 @@ export default class Rail extends View {
       .child(div().text_size(14).child("+"));
   }
 
-  header(t) {
-    // Agents 总数徽标(原组合视图标签条上的统计),点击跳到下一个 agent。
-    const n = agents().length;
-    return h_flex()
-      .h(31)
-      .pl(16)
-      .pr(10)
-      .flex_none()
-      .items_center()
-      .justify_between()
-      .text_size(TEXT.label)
-      .text_color(t.dim)
-      .child(
-        h_flex()
-          .gap(8)
-          .items_center()
-          .child("空间")
-          .when(n > 0, (el) =>
-            el
-              .child(div().text_color(t.border).child("·"))
-              .child(
-                h_flex()
-                  .id("rail-agents-count")
-                  .gap(4)
-                  .items_center()
-                  .rounded(5)
-                  .px(4)
-                  .cursor_pointer()
-                  .hover((st) => st.bg(t.hover))
-                  .when(this.pressed === null, (el) => el.tooltip("所有空间的 agent 总数 · 点击跳到下一个"))
-                  .on_click(() => run("agent.next"))
-                  .child(div().text_color(t.muted).child("Agents"))
-                  .child(div().text_color(t.foreground).child(String(n))),
-              ),
-          ),
-      )
-      .child(this.newSpaceButton(t));
-  }
-
   // 分组:机器段(见 machineHeader)+ 该机空间;空间之间不画线,由行悬停与段结构分隔。
   grouped(sp, t) {
     // 机器注册表(machines() 恒含已注册机器,断连的 layout="unavailable"):
     // 断连时 space.machine 会被读成 null,只按 space 分组会让机器整组消失——
     // 所以分组 = space 的 machine ∪ 注册表,断连机器仍显示(灰态,见 machineHeader)。
     const mstate = new Map(machines().filter((x) => x.name).map((x) => [x.name, x.layout]));
+    const filtering = this.filter.length > 0;
     const out = [];
     let seen = "__none__"; // 哨兵:还没遇到过任何机器
     let first = true;
     const shown = new Set();
     // 每台机器的空间数(机器折叠时在头右侧显示)。
     const counts = new Map();
+    // 筛选时:这台机器下有没有命中的空间。没有就整组(连头)不画。
+    const hitMachines = new Set();
     for (const s of sp) {
       const k = s.machine ?? "__local__";
       counts.set(k, (counts.get(k) ?? 0) + 1);
+      if (filtering && this.spaceMatches(s)) hitMachines.add(k);
     }
     for (let i = 0; i < sp.length; i++) {
       const s = sp[i];
       const m = s.machine ?? null; // null=本机
+      const key = m ?? "__local__";
+      // 筛选:这台机器一个命中的空间都没有 → 头和空间都不画。
+      if (filtering && !hitMachines.has(key)) continue;
       if (m !== seen) {
-        const key = m ?? "__local__";
         out.push(this.machineHeader(m, t, m === null, first, m === null ? "ready" : (mstate.get(m) ?? "ready"), counts.get(key) ?? 0));
         if (m) shown.add(m);
         seen = m;
         first = false;
       }
-      if (this.foldedMachines.has(m ?? "__local__")) continue; // 折叠:跳过该机空间
+      if (this.foldedMachines.has(key)) continue; // 折叠:跳过该机空间
+      if (filtering && !this.spaceMatches(s)) continue; // 筛选:不匹配的空间整行跳过
       out.push(this.spaceRow(s, t, i));
       out.push(this.chips(s, t, i));
     }
     // 注册了但当前没有 space 挂靠的机器:尾部补分组头。
     // 断连的(unavailable)显示「无法连接」;已连接但还没开 space 的(新加机器)也要能看见、能点开。
+    // 筛选时只补「命中的机器」(按它的用户标签算),没命中的一律不画。
     for (const [name, layout] of mstate) {
-      if (!shown.has(name)) {
-        out.push(this.machineHeader(name, t, false, false, layout ?? "ready"));
-      }
+      if (shown.has(name)) continue;
+      if (filtering && !matches(this.tagsOf("machine", name), this.filter)) continue;
+      out.push(this.machineHeader(name, t, false, false, layout ?? "ready"));
     }
     return out;
   }
 
   render() {
     const t = theme();
+    // 弹层里改了筛选要立刻反映:每次渲染从 shared 读一次。
+    const live = loadFilter({ shared, setShared });
+    if (JSON.stringify(live) !== JSON.stringify(this.filter)) this.filter = live;
     return v_flex()
       .id("spaces-rail-root")
       .size_full()
       .min_h(0)
       .bg(t.chrome)
       .text_size(13)
-      // 顶层「空间 · Agents N」栏已移除(没什么用;新建空间改走各机器分组头右侧的「+」)。
+      // 标签筛选:一条 24px 的工具条,左筛选按钮、中已选 chip、右清空。
+      // 平时只占一个按钮的位置,有筛选时展开成条。
+      .child(this.tagToolBar(t))
       .child(
         v_flex()
           .id("rail-body")
