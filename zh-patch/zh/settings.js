@@ -2,7 +2,7 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, InputState, Input, Popup } from "gpui-base";
-import { hc, run, theme, themes, fonts, updates, telemetry, settings, layouts, shared, appHome, readTextFile, writeTextFile, playSound, props, closeOverlay, notify, window } from "herdr";
+import { hc, exec, run, theme, themes, fonts, updates, telemetry, settings, layout, layoutOptions, unavailableLayoutOptions, layouts, shared, appHome, readTextFile, writeTextFile, playSound, props, closeOverlay, notify, window } from "herdr";
 
 const I = (name) => `frame/settings/${name}.svg`;
 
@@ -30,7 +30,7 @@ export default class Settings extends View {
   init(_props, cx) {
     const asked = props()?.section;
     this.section = SECTIONS.some((s) => s.id === asked) ? asked : "look";
-    this.picking = null; // "font" | "ui_font" while its list is open
+    this.picking = null; // "font" | "ui_font" | "wsl" while its list is open
     this.filter = "";
     this.fontInput = InputState.new({ placeholder: "输入以搜索字体" });
     this.fontInput.on("change", (_e, cx) => { this.filter = this.fontInput.value(); cx.notify(); });
@@ -44,8 +44,9 @@ export default class Settings extends View {
     });
     this.person = {};
     this.raw = null;
-    this.previews = {}; // layout name -> its "preview" picture
+    this.previews = Object.create(null);
     this.previewsOf = "";
+    this.layoutTitles = Object.create(null);
     this.showData = false;
     this.machineList = null;
     this.machineLoading = false;
@@ -54,6 +55,8 @@ export default class Settings extends View {
     this.machineResults = {};
     this.machineEdit = null;
     this.machineNotice = null;
+    this.wslDistros = [];
+    this.wslListError = null;
     this.handle = cx.focus_handle();
     this.handle.focus();
     cx.spawn(async (cx) => {
@@ -61,7 +64,7 @@ export default class Settings extends View {
       if (this.section === "machines") await this.loadMachines();
       cx.notify();
     });
-    // After "Check now": follow the look (the answer comes from the app), then
+    // After "立即检查": follow the look (the answer comes from the app), then
     // "Up to date" for a moment.
     cx.timer.every(300, (cx) => {
       if (!this.asked) return;
@@ -82,18 +85,23 @@ export default class Settings extends View {
     return `${appHome()}/settings.json`;
   }
 
-  // Each layout file may name a picture of itself (`"preview"` on its root).
+  // Each layout file may name itself and a picture of itself.
   loadPreviews(names, cx) {
-    this.previewsOf = names.join("\n");
+    const key = names.join("\n");
+    this.previewsOf = key;
     cx.spawn(async (cx) => {
-      const found = {};
+      const previews = Object.create(null);
+      const titles = Object.create(null);
       for (const name of names) {
         try {
-          const preview = JSON.parse((await readTextFile(`${appHome()}/layouts/${name}.json`)) ?? "{}").preview;
-          if (typeof preview === "string" && preview) found[name] = preview;
+          const { title, preview } = JSON.parse((await readTextFile(`${appHome()}/layouts/${name}.json`)) ?? "{}");
+          if (typeof preview === "string" && preview) previews[name] = preview;
+          if (typeof title === "string" && title.trim()) titles[name] = title.trim();
         } catch {}
       }
-      this.previews = found;
+      if (this.previewsOf !== key) return;
+      this.previews = previews;
+      this.layoutTitles = titles;
       cx.notify();
     });
   }
@@ -153,28 +161,51 @@ export default class Settings extends View {
 
   // Pieces ---------------------------------------------------------------
 
-  heading(t, text) {
-    return div().pt(6).pb(8).text_size(12).font_semibold().text_color(t.dim).child(text.toUpperCase());
+  heading(t, text, count) {
+    return h_flex().items_center().gap(6).px(2).pb(8).text_size(13).font_semibold().text_color(t.foreground)
+      .child(text)
+      .when(count !== undefined, (el) => el.child(div().text_color(t.muted).font_medium().child(String(count))));
+  }
+
+  caption(t, text) {
+    return div().px(2).pt(8).text_size(12).line_height("17px").text_color(t.muted).child(text);
+  }
+
+  rows(t, rows) {
+    return v_flex().w_full().children(rows.map((row, i) => i ? row.border_t(1).border_color(t.border) : row));
+  }
+
+  card(t, rows) {
+    return this.rows(t, rows).rounded(11).border_1().border_color(t.border).bg(t.surface);
+  }
+
+  group(t, title, rows, caption) {
+    return v_flex().w_full()
+      .child(this.heading(t, title))
+      .child(this.card(t, rows))
+      .when(Boolean(caption), (el) => el.child(this.caption(t, caption)));
   }
 
   // One setting: what it is on the left, the control on the right.
   row(t, title, about, control) {
     return h_flex()
       .w_full()
-      .gap(16)
+      .min_h(52)
+      .px(16)
       .py(12)
+      .gap(12)
       .items_center()
-      .border_b(1)
-      .border_color(t.border)
+      .flex_wrap()
       .child(
         v_flex()
-          .flex_1()
+          .flex_grow(1)
+          .flex_basis(130)
           .min_w(0)
           .gap(3)
-          .child(div().text_size(14).text_color(t.foreground).child(title))
-          .when(Boolean(about), (el) => el.child(div().text_size(12.5).line_height("18px").text_color(t.dim).child(about))),
+          .child(div().text_size(13.5).text_color(t.foreground).child(title))
+          .when(Boolean(about), (el) => el.child(div().text_size(12).line_height("17px").text_color(t.muted).child(about))),
       )
-      .child(div().flex_none().child(control));
+      .child(div().flex_none().max_w_full().child(control));
   }
 
   button(t, id, label, onClick) {
@@ -248,14 +279,15 @@ export default class Settings extends View {
     const lines = (n, c) => col().gap(4).p(5).children([...Array(n)].map((_, i) => line(i % 2 ? 22 : 32, c)));
     const frame = (el) => el.size_full().rounded(6).overflow_hidden().border_1().border_color(t.border).bg(t.surface);
     if (name === "main")
-      return frame(row())
-        .child(col().w(42).border_r(1).border_color(t.border).child(lines(4)))
-        .child(
-          col()
-            .flex_1()
-            .child(row().h(11).gap(2).p(2).border_b(1).border_color(t.border).child(div().w(20).rounded(2).bg(t.accent)).child(div().w(16).rounded(2).bg(t.raised)).child(div().w(16).rounded(2).bg(t.raised)))
-            .child(row().flex_1().p(4).gap(3).child(term()).child(term())),
-        );
+      return frame(row()).bg(t.chrome)
+        .child(col().w(36).child(lines(4)))
+        .child(col().flex_1().min_w(0).pr(5).pb(6)
+          .child(row().h(14).items_end().gap(4).pl(8)
+            .child(div().w(24).h(10).rounded_t(3).bg(t.background))
+            .child(line(14).self_center()))
+          .child(row().flex_1().rounded(3).overflow_hidden().bg(t.background)
+            .child(col().flex_1().border_r(1).border_color(t.border).child(lines(2)))
+            .child(col().flex_1().child(lines(2)))));
     if (name === "terminals") {
       const card = () => col().flex_1().rounded(4).border_1().border_color("#2c2f34").bg("#17191c").child(row().h(7).px(3).items_center().border_b(1).border_color("#25282c").child(line(14, "#5d6168")));
       return frame(col())
@@ -269,59 +301,147 @@ export default class Settings extends View {
     return frame(col()).child(row().h(11).border_b(1).border_color(t.border)).child(row().flex_1().p(4).child(term()));
   }
 
+  pickerTile(t, selected) {
+    return v_flex().gap(4).p(3).rounded(8).border_2()
+      .border_color(selected ? t.accent : "#00000000")
+      .cursor_pointer()
+      .hover((s) => s.bg(t.hover));
+  }
+
+  layoutTitle(name) {
+    return this.layoutTitles?.[name] || (Object.hasOwn(LOOKS, name) ? LOOKS[name] : name);
+  }
+
+  layoutThumbnail(t, name, height) {
+    const preview = this.previews[name];
+    return div().w_full().h(height).overflow_hidden()
+      .child(preview ? image(preview).w_full().h(height).rounded(6).border_1().border_color(t.border) : this.preview(t, name));
+  }
+
+  layoutTile(t, name, selected, title) {
+    return this.pickerTile(t, selected)
+      .id(`st-l-${name}`)
+      .role("button")
+      .accessibility_label(selected ? `${title}，使用中` : title)
+      .tooltip(title)
+      .on_click((_e, cx) => {
+        run("layout.switch", { name });
+        cx.notify();
+      });
+  }
+
   layoutPicker(t, cx) {
     const current = shared("layout") ?? "main";
     // Shipped looks in the welcome's order, then the person's own; new files show up by themselves.
     const shipped = Object.keys(LOOKS);
     const rank = (n) => (shipped.includes(n) ? shipped.indexOf(n) : shipped.length);
     const names = [...layouts()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-    if (names.join("\n") !== this.previewsOf) this.loadPreviews(names, cx);
-    return h_flex()
+    const details = names.includes(current) ? names : [...names, current];
+    if (details.join("\n") !== this.previewsOf) this.loadPreviews(details, cx);
+    const others = names.filter((name) => name !== current);
+    const title = layout()?.title?.trim() || this.layoutTitle(current);
+    const options = this.layoutOptionRows(t);
+    const active = h_flex().w_full().px(16).py(14).gap(16).items_center().flex_wrap()
+      .child(this.layoutTile(t, current, true, title).w(162).max_w_full().child(this.layoutThumbnail(t, current, 86)))
+      .child(v_flex().flex_grow(1).flex_basis(125).min_w(0).gap(5)
+        .child(h_flex().items_center().flex_wrap().gap(8)
+          .child(div().text_size(15).font_semibold().text_color(t.foreground).child(title))
+          .child(div().px(7).py(2).rounded(6).bg(t.hover).text_size(11).font_medium().text_color(t.accent).child("使用中")))
+        .when(!options, (el) => el.child(div().text_size(12).text_color(t.muted).child("这个布局没有选项。"))));
+    return v_flex().w_full().gap(26)
+      .child(this.group(t, "布局", options ? [active, options] : [active]))
+      .when(others.length > 0, (el) => el.child(v_flex().w_full()
+        .child(this.heading(t, "其它布局", others.length))
+        .child(h_flex().w_full().flex_wrap().gap(6)
+          .children(others.map((name) => {
+            const title = this.layoutTitle(name);
+            return this.layoutTile(t, name, false, title)
+              .w(98)
+              .max_w_full()
+              .child(this.layoutThumbnail(t, name, 50))
+              .child(div().w_full().truncate().text_size(12).text_color(t.muted).child(title));
+          })))));
+  }
+
+  layoutOptionRows(t) {
+    const shown = layout();
+    const unavailable = unavailableLayoutOptions();
+    const entries = Object.entries(shown?.options ?? {}).filter(([, option]) => option.kind === "switch" || option.kind === "choice");
+    if (!entries.length) return null;
+
+    const name = shared("layout");
+    const title = shown.title?.trim() || this.layoutTitle(name);
+    const active = layoutOptions();
+    const change = (key, edit, cx) => this.change((p) => {
+      const layouts = p.layouts;
+      const previous = layouts && Object.hasOwn(layouts, name) ? layouts[name] : undefined;
+      const ensureMap = (object, path) => {
+        if (object !== undefined && (!object || typeof object !== "object" || Array.isArray(object)))
+          throw new Error(`${path} 必须是对象`);
+      };
+      ensureMap(layouts, "layouts");
+      ensureMap(previous, `layouts.${name}`);
+      const saved = previous && Object.hasOwn(previous, key) ? previous[key] : undefined;
+      p.layouts = { ...layouts, [name]: { ...previous, [key]: edit(saved) } };
+    }, cx);
+
+    return v_flex()
       .w_full()
+      .child(h_flex().px(16).pt(10).gap(8).flex_wrap().items_center()
+        .child(div().text_size(12).font_medium().text_color(t.muted).child(`${title} 的选项`))
+        .child(div().text_size(12).text_color(t.muted).child("只影响这个布局。")))
+      .child(this.rows(t, entries.map(([key, option]) => {
+        const id = `st-opt-${key}`;
+        const value = Object.hasOwn(active, key) ? active[key] : option.default;
+        const availability = Object.hasOwn(unavailable, key) ? unavailable[key] : null;
+        const blocked = availability?.blocked ?? {};
+        const missing = [...new Set(Object.values(blocked).flat())].join(", ");
+        const description = [option.description, missing && `需要模块：${missing}。`].filter(Boolean).join(" ");
+        const isSwitch = option.kind === "switch";
+        const choose = (value, cx) => change(key, () => isSwitch ? value === "on" : value, cx);
+        if (isSwitch && !availability) {
+          const control = this.toggle(t, id, value, (_e, cx) => change(key, (saved) => !(typeof saved === "boolean" ? saved : option.default), cx));
+          return this.row(t, option.label, description, control);
+        }
+        const choices = isSwitch ? [{ value: "off", label: "关" }, { value: "on", label: "开" }] : option.choices;
+        const control = this.layoutOptionPicker(t, id, choices, availability ? availability.active : value, choose, blocked);
+        return this.row(t, option.label, description, control);
+      })));
+  }
+
+  layoutOptionPicker(t, id, choices, selected, choose, blocked) {
+    return h_flex()
+      .max_w(256)
       .flex_wrap()
-      .gap(8)
+      .p(2)
+      .gap(2)
+      .rounded(8)
+      .border_1()
+      .border_color(t.border)
+      .bg(t.background)
       .children(
-        names.map((name) => {
-          const on = name === current;
-          return v_flex()
-            .id(`st-l-${name}`)
-            .w(124)
-            .gap(6)
-            .p(6)
-            .rounded(10)
-            .border_2()
-            .border_color(on ? t.accent : "#00000000")
-            .bg(on ? t.raised : "#00000000")
-            .cursor_pointer()
-            .hover((s) => s.bg(t.raised))
-            .on_click((_e, cx) => {
-              run("layout.switch", { name });
-              cx.notify();
-            })
-            .child(
-              div()
-                .h(62)
-                .w_full()
-                .overflow_hidden()
-                .child(
-                  this.previews[name]
-                    ? image(this.previews[name]).w_full().h(62).rounded(6).border_1().border_color(t.border)
-                    : this.preview(t, name),
-                ),
-            )
-            .child(
-              h_flex()
-                .gap(5)
-                .items_center()
-                .child(div().text_size(12.5).text_color(on ? t.foreground : t.muted).child(LOOKS[name] ?? name))
-                .when(on, (el) => el.child(svg(I("check")).size(12).text_color(t.accent))),
-            );
+        choices.map(({ value, label }, index) => {
+          const enabled = !Object.hasOwn(blocked, value);
+          return div()
+            .id(`${id}-${index}`)
+            .max_w(240)
+            .truncate()
+            .tooltip(label)
+            .px(12)
+            .py(4)
+            .rounded(6)
+            .text_size(13)
+            .when(selected === value, (el) => el.bg(t.raised).text_color(t.foreground).border_1().border_color(t.border))
+            .when(selected !== value, (el) => el.text_color(enabled ? t.muted : t.dim))
+            .when(enabled, (el) => el.cursor_pointer()
+              .when(selected !== value, (el) => el.hover((s) => s.text_color(t.foreground)))
+              .on_click((_e, cx) => choose(value, cx)))
+            .child(label);
         }),
       );
   }
 
-  appearancePicker(t, cx) {
-    const now = this.person.appearance ?? null;
+  segmented(t, id, options, current, select) {
     return h_flex()
       .p(2)
       .gap(2)
@@ -330,77 +450,73 @@ export default class Settings extends View {
       .border_color(t.border)
       .bg(t.background)
       .children(
-        APPEARANCES.map(([value, label]) =>
+        options.map(([value, label]) =>
           div()
-            .id(`st-ap-${label}`)
+            .id(`${id}-${label}`)
             .px(12)
             .py(4)
             .rounded(6)
             .text_size(13)
             .cursor_pointer()
-            .when(now === value, (el) => el.bg(t.raised).text_color(t.foreground).border_1().border_color(t.border))
-            .when(now !== value, (el) => el.text_color(t.muted).hover((s) => s.text_color(t.foreground)))
-            .on_click((_e, cx) =>
-              this.change((p) => {
-                if (value === null) delete p.appearance;
-                else p.appearance = value;
-              }, cx),
-            )
+            .when(current === value, (el) => el.bg(t.raised).text_color(t.foreground).border_1().border_color(t.border))
+            .when(current !== value, (el) => el.text_color(t.muted).hover((s) => s.text_color(t.foreground)))
+            .on_click((_e, cx) => select(value, cx))
             .child(label),
         ),
       );
+  }
+
+  appearancePicker(t) {
+    return this.segmented(t, "st-ap", APPEARANCES, this.person.appearance ?? null, (value, cx) =>
+      this.change((p) => {
+        if (value === null) delete p.appearance;
+        else p.appearance = value;
+      }, cx),
+    );
   }
 
   themePicker(t, light) {
     const s = settings();
     const current = light ? s.theme_light : s.theme_dark;
     return h_flex()
-      .w_full()
+      .max_w_full()
       .flex_wrap()
-      .gap(8)
+      .gap(6)
       .children(
         // A theme named like a layout (themes/win98.json) is that layout's own.
         themes()
           .filter((x) => Boolean(x.light) === light && (x.name === shared("layout") || !layouts().includes(x.name)))
           .map(({ name, colors: c }) => {
           const on = name === current;
-          const label = name.replace(/-/g, " ");
-          const dot = (color) => div().w(8).h(8).rounded(4).bg(color);
-          return v_flex()
+          const label = name.replace(/[-_]+/g, " ").replace(/(^|\s)\p{L}/gu, (initial) => initial.toUpperCase());
+          const dot = (color) => div().w(6).h(6).rounded(3).bg(color);
+          return this.pickerTile(t, on)
             .id(`st-t-${name}`)
-            .w(124)
-            .gap(6)
-            .p(6)
-            .rounded(10)
-            .border_2()
-            .border_color(on ? t.accent : "#00000000")
-            .cursor_pointer()
-            .hover((s) => s.bg(t.raised))
+            .role("button")
+            .accessibility_label(label)
+            .aria_selected(on)
+            .tooltip(label)
+            .w(90)
             .on_click((_e, cx) => {
               run("app.theme", { name });
               cx.notify();
             })
             .child(
               v_flex()
-                .h(46)
+                .h(30)
                 .w_full()
-                .p(7)
-                .gap(6)
+                .p(5)
+                .justify_end()
+                .gap(3)
                 .rounded(6)
                 .border_1()
                 .border_color(t.border)
                 .bg(c.background)
-                .child(div().h(4).w(44).rounded(2).bg(c.terminal_foreground))
+                .child(div().h(3).w(36).rounded(2).bg(c.terminal_foreground))
                 .child(h_flex().gap(4).child(dot(c.accent)).child(dot(c.ansi1)).child(dot(c.ansi2)).child(dot(c.ansi3)).child(dot(c.ansi5))),
             )
             .child(
-              h_flex()
-                .w_full()
-                .min_w(0)
-                .gap(5)
-                .items_center()
-                .child(div().min_w(0).truncate().tooltip(label).text_size(12.5).text_color(on ? t.foreground : t.muted).child(label))
-                .when(on, (el) => el.child(svg(I("check")).size(12).flex_none().text_color(t.accent))),
+              div().w_full().truncate().text_center().text_size(11).text_color(on ? t.foreground : t.muted).child(label),
             );
         }),
       );
@@ -411,7 +527,8 @@ export default class Settings extends View {
     const open = this.picking === which;
     const trigger = div()
       .id(`st-f-${which}`)
-      .w(220)
+      .w(200)
+      .max_w_full()
       .px(12)
       .py(6)
       .rounded(7)
@@ -498,57 +615,38 @@ export default class Settings extends View {
     const size = (key, value, d, cx) => this.change((q) => (q[key] = Math.max(8, Math.min(32, (q[key] ?? value) + d))), cx);
     const step = (key, value, d, lo, hi, cx) => this.change((q) => (q[key] = Math.round(Math.max(lo, Math.min(hi, (q[key] ?? value) + d)) * 100) / 100), cx);
     const fontRow = (which, sizeKey, title, family, def, sizeNow) =>
-      v_flex()
-        .w_full()
-        .child(
-          this.row(
-            t,
-            title,
-            own(which, family, def) ? "这个布局有自己的设置；你的设置会用在其它布局里。" : null,
-            h_flex()
-              .gap(8)
-              .items_center()
-              .child(this.fontButton(t, which, family, def))
-              // The panels' text follows zoom: they size their rows to it.
-              .when(Boolean(sizeKey), (el) => el.child(this.stepper(t, `st-${sizeKey}`, `${Math.round(sizeNow)}`, (_e, cx) => size(sizeKey, sizeNow, -1, cx), (_e, cx) => size(sizeKey, sizeNow, 1, cx)))),
-          ),
-        );
-    return v_flex()
-      .w_full()
-      .child(this.heading(t, "布局"))
-      .child(this.layoutPicker(t, cx))
-      .child(div().h(18))
-      .child(this.heading(t, "主题"))
-      .child(this.row(t, "外观", "浅色或深色，也可以跟随系统。", this.appearancePicker(t, cx)))
-      .child(div().pt(12).pb(8).text_size(12.5).text_color(t.dim).child("当前布局：每个布局各自保留自己的浅色与深色主题。"))
-      .child(div().pb(6).text_size(12.5).font_medium().text_color(t.muted).child("深色"))
-      .child(this.themePicker(t, false))
-      .child(div().pt(10).pb(6).text_size(12.5).font_medium().text_color(t.muted).child("浅色"))
-      .child(this.themePicker(t, true))
-      .child(div().h(18))
-      .child(this.heading(t, "尺寸与字体"))
-      .child(
-        this.row(
-          t,
-          "缩放",
-          "全部：终端、面板、文字。",
-          h_flex()
-            .gap(8)
-            .items_center()
-            .child(this.stepper(t, "st-zoom", `${Math.round(s.zoom * 100)}%`, () => run("app.zoom_out"), () => run("app.zoom_in")))
-            .child(this.button(t, "st-zoom-reset", "还原", () => run("app.zoom_reset"))),
-        ),
-      )
-      .child(fontRow("font", "font_size", "终端字体", s.font_family, DEFAULT_FONT, s.font_size))
-      .child(
-        this.row(
-          t,
-          "终端字体粗细",
-          own("font_weight", s.font_weight, 500) ? "这个布局有自己的设置；你的设置会用在其它布局里。" : `粗体字重为 ${s.font_weight_bold ?? 700}（settings.json 里的 font_weight_bold）。`,
-          this.stepper(t, "st-font_weight", `${s.font_weight}`, (_e, cx) => step("font_weight", s.font_weight, -100, 100, 900, cx), (_e, cx) => step("font_weight", s.font_weight, 100, 100, 900, cx)),
-        ),
-      )
-      .children([
+      this.row(
+        t,
+        title,
+        own(which, family, def) ? "这个布局有自己的设置；你的设置会用在其它布局里。" : null,
+        h_flex()
+          .max_w_full()
+          .flex_wrap()
+          .gap(8)
+          .items_center()
+          .child(this.fontButton(t, which, family, def))
+          // The panels' text follows zoom: they size their rows to it.
+          .when(Boolean(sizeKey), (el) => el.child(this.stepper(t, `st-${sizeKey}`, `${Math.round(sizeNow)}`, (_e, cx) => size(sizeKey, sizeNow, -1, cx), (_e, cx) => size(sizeKey, sizeNow, 1, cx)))),
+      );
+    const typography = [
+      this.row(
+        t,
+        "缩放",
+        "全部：终端、面板、文字。",
+        h_flex()
+          .gap(8)
+          .items_center()
+          .child(this.stepper(t, "st-zoom", `${Math.round(s.zoom * 100)}%`, () => run("app.zoom_out"), () => run("app.zoom_in")))
+          .child(this.button(t, "st-zoom-reset", "还原", () => run("app.zoom_reset"))),
+      ),
+      fontRow("font", "font_size", "终端字体", s.font_family, DEFAULT_FONT, s.font_size),
+      this.row(
+        t,
+        "终端字体粗细",
+        own("font_weight", s.font_weight, 500) ? "这个布局有自己的设置；你的设置会用在其它布局里。" : `粗体字重为 ${s.font_weight_bold ?? 700}（settings.json 里的 font_weight_bold）。`,
+        this.stepper(t, "st-font_weight", `${s.font_weight}`, (_e, cx) => step("font_weight", s.font_weight, -100, 100, 900, cx), (_e, cx) => step("font_weight", s.font_weight, 100, 100, 900, cx)),
+      ),
+      ...[
         ["terminal_line_height", "终端行高", 0.8, 2, 0.1],
         ["terminal_cell_width", "终端列宽", 0.8, 2, 0.05],
         ["terminal_scroll_speed", "终端滚动速度", 0.1, 5, 0.1],
@@ -559,8 +657,19 @@ export default class Settings extends View {
           own(key, s[key], 1) ? "这个布局有自己的设置；你的设置会用在其它布局里。" : null,
           this.stepper(t, `st-${key}`, `${Math.round(s[key] * 100)}%`, by(-step), by(step)),
         );
-      }))
-      .child(fontRow("ui_font", null, "界面字体", s.ui_font_family, DEFAULT_UI_FONT));
+      }),
+      fontRow("ui_font", null, "界面字体", s.ui_font_family, DEFAULT_UI_FONT),
+    ];
+    return v_flex()
+      .w_full()
+      .gap(26)
+      .child(this.layoutPicker(t, cx))
+      .child(this.group(t, "主题", [
+        this.row(t, "外观", "浅色或深色，也可以跟随系统。", this.appearancePicker(t)),
+        this.row(t, "深色", null, this.themePicker(t, false)),
+        this.row(t, "浅色", null, this.themePicker(t, true)),
+      ], "当前布局：每个布局各自保留自己的浅色与深色主题。"))
+      .child(this.group(t, "尺寸与字体", typography));
   }
 
   keyboard(t) {
@@ -571,25 +680,24 @@ export default class Settings extends View {
       ["left", "左 Option 作 Alt"],
       ["right", "右 Option 作 Alt"],
     ];
-    return v_flex()
-      .w_full()
-      .child(this.heading(t, "Option 键"))
-      .child(div().pb(12).text_size(13).text_color(t.dim).child("把 Option 用于终端快捷键，或用于输入重音符号和特殊字符。"))
-      .children(choices.map(([value, label]) => {
-        const on = (this.person.option_as_alt ?? "auto") === value;
-        return h_flex()
-          .id(`st-option-${value}`)
-          .gap(10)
-          .px(12)
-          .py(10)
-          .rounded(7)
-          .items_center()
-          .cursor_pointer()
-          .hover((s) => s.bg(t.hover))
-          .on_click((_e, cx) => this.change((p) => { p.option_as_alt = value; }, cx))
-          .child(div().text_color(on ? t.accent : t.muted).child(on ? "◉" : "○"))
-          .child(div().text_size(14).text_color(t.foreground).child(label));
-      }));
+    const rows = choices.map(([value, label], i) => {
+      const on = (this.person.option_as_alt ?? "auto") === value;
+      return h_flex()
+        .id(`st-option-${value}`)
+        .gap(10)
+        .min_h(52)
+        .px(16)
+        .py(12)
+        .items_center()
+        .when(i === 0, (el) => el.rounded_t(10))
+        .when(i === choices.length - 1, (el) => el.rounded_b(10))
+        .cursor_pointer()
+        .hover((s) => s.bg(t.hover))
+        .on_click((_e, cx) => this.change((p) => { p.option_as_alt = value; }, cx))
+        .child(div().text_color(on ? t.accent : t.muted).child(on ? "◉" : "○"))
+        .child(div().text_size(13.5).text_color(t.foreground).child(label));
+    });
+    return this.group(t, "Option 键", rows, "把 Option 用于终端快捷键，或用于输入重音符号和特殊字符。");
   }
 
   // Machines -------------------------------------------------------------
@@ -597,6 +705,17 @@ export default class Settings extends View {
   async loadMachines() {
     if (this.machineLoading) return;
     this.machineLoading = true;
+    if (window()?.platform === "windows") {
+      try {
+        const w = await exec("wsl.exe", ["--list", "--quiet"]);
+        if (w.code !== 0) throw new Error(w.stderr || w.stdout || `wsl.exe 已退出（代码 ${w.code}）`);
+        this.wslListError = null;
+        this.wslDistros = w.stdout
+          .split(/\r?\n/)
+          .map((s) => s.replace(/\0/g, "").trim())
+          .filter((s, i, all) => s && !["docker-desktop", "docker-desktop-data"].includes(s.toLowerCase()) && all.findIndex((d) => d.toLowerCase() === s.toLowerCase()) === i);
+      } catch (e) { this.wslListError = `无法列出 WSL 发行版：${String(e)}`; }
+    }
     try {
       const r = await hc(["machine", "ls", "--json"]);
       if (r.code !== 0) throw new Error(r.stderr || r.stdout || "无法读取机器列表。");
@@ -628,8 +747,8 @@ export default class Settings extends View {
         try { payload = JSON.parse(r.stdout || r.stderr); } catch {}
         if (r.code !== 0) throw new Error(payload?.error?.message || (r.stderr || r.stdout || "操作没有成功。").trim());
         const message = action === "update"
-          ? `已更新 ${machine}${payload?.version ? ` to hc ${payload.version}` : ""}；其终端保持运行。`
-          : action === "rename" ? `已把 ${machine} 重命名为 ${name.trim()}.` : `已移除 ${machine}；它的终端会继续在那台机器上运行。`;
+          ? `已更新 ${machine}${payload?.version ? `（hc ${payload.version}）` : ""}；其终端保持运行。`
+          : action === "rename" ? `已把 ${machine} 重命名为 ${name.trim()}。` : `已移除 ${machine}；它的终端会继续在那台机器上运行。`;
         if (action === "update") this.machineResults[machine] = { message, ok: true };
         else this.machineNotice = message;
       } catch (e) {
@@ -666,7 +785,7 @@ export default class Settings extends View {
     const state = String(m.state ?? "unknown").replace(/[_-]/g, " ");
     const color = ["connected", "online"].includes(m.state) ? t.ansi2 : ["connecting", "reconnecting"].includes(m.state) ? t.working : t.blocked;
     const result = this.machineResults[m.name];
-    const controls = h_flex().gap(6).items_center();
+    const controls = h_flex().max_w_full().flex_wrap().gap(6).items_center();
     if (busy) controls.child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900)).child(div().text_size(12).text_color(t.muted).child(busy === "update" ? "正在更新…" : busy === "rename" ? "正在重命名…" : "正在移除…"));
     else {
       if (this.olderCore(m.version, localVersion)) controls.child(this.button(t, `st-m-update-${m.name}`, "更新", (_e, cx) => this.machineAction(m.name, "update", cx)));
@@ -683,12 +802,12 @@ export default class Settings extends View {
         }));
       }
     }
-    const row = v_flex().w_full().py(12).gap(8).border_b(1).border_color(t.border)
-      .child(h_flex().gap(10).items_center()
+    const row = v_flex().w_full().min_h(52).px(16).py(12).gap(8)
+      .child(h_flex().gap(10).items_center().flex_wrap()
         .child(div().w(7).h(7).flex_none().rounded(4).bg(color))
-        .child(v_flex().flex_1().min_w(0).gap(3)
-          .child(div().text_size(14).text_color(t.foreground).child(m.name))
-          .child(div().text_size(12.5).text_color(t.dim).child(`${m.target ?? ""} · ${state} · ${m.version ? `hc ${m.version}` : "hc version unknown"}`)))
+        .child(v_flex().flex_grow(1).flex_basis(130).min_w(0).gap(3)
+          .child(div().text_size(13.5).text_color(t.foreground).child(m.name))
+          .child(div().text_size(12).line_height("17px").text_color(t.muted).child(`${m.target ?? ""} · ${state} · ${m.version ? `hc ${m.version}` : "hc 版本未知"}`)))
         .when(m.keeps_running_after_logout === false, el => el.child(div().id(`st-m-logout-${m.name}`)
           .text_color(t.blocked).cursor_pointer().tooltip("断开连接后 agent 会停止。点击查看解决办法。")
           .on_click(() => run("mod.open", { name: "machine-add" })).child("⚠")))
@@ -721,18 +840,126 @@ export default class Settings extends View {
     return row;
   }
 
+  selectWsl(value, cx) {
+    const now = this.person.wsl ?? null;
+    this.picking = null;
+    this.handle.focus();
+    if (now === value) {
+      cx.notify();
+      return;
+    }
+    // Saved at once: the next start applies it, and Setup installs hc or offers a retry there.
+    this.change((p) => {
+      if (value === null) delete p.wsl;
+      else p.wsl = value;
+    }, cx);
+  }
+
+  wslButton(t) {
+    const open = this.picking === "wsl";
+    const label = this.person.wsl ? `${this.person.wsl} (WSL)` : "Windows";
+    const trigger = h_flex()
+      .id("st-wsl-button")
+      .min_w(140)
+      .px(12)
+      .py(5)
+      .gap(8)
+      .items_center()
+      .justify_between()
+      .rounded(7)
+      .border_1()
+      .border_color(open ? t.accent : t.border)
+      .bg(t.raised)
+      .cursor_pointer()
+      .hover((s) => s.bg(t.hover))
+      .child(div().text_size(13).text_color(t.foreground).child(label))
+      .child(svg("mods/workspace-chrome/chevron-down.svg").size(12).text_color(t.muted));
+    trigger.on_click((_e, cx) => {
+      this.picking = open ? null : "wsl";
+      if (open) this.handle.focus();
+      cx.notify();
+    });
+    return Popup.new("st-wsl-popover", trigger)
+      .when(open, (el) => el.content(this.wslList(t)));
+  }
+
+  wslList(t) {
+    const now = this.person.wsl ?? null;
+    const distros = [...this.wslDistros];
+    if (now && !distros.includes(now)) distros.unshift(now);
+    const choices = [[null, "Windows"], ...distros.map((d) => [d, `${d} (WSL)`])];
+    return v_flex()
+      .id("st-wsl-list")
+      .min_w(140)
+      .mt(4)
+      .p(4)
+      .rounded(8)
+      .border_1()
+      .border_color(t.border)
+      .bg(t.popover)
+      .shadow_md()
+      .children(
+        choices.map(([value, label]) => {
+          const on = now === value;
+          return h_flex()
+            .id(`st-wsl-${value ?? "windows"}`)
+            .px(10)
+            .py(6)
+            .gap(12)
+            .items_center()
+            .justify_between()
+            .rounded(6)
+            .cursor_pointer()
+            .hover((s) => s.bg(t.hover))
+            .on_click((_e, cx) => this.selectWsl(value, cx))
+            .child(div().text_size(13).text_color(on ? t.foreground : t.muted).child(label))
+            .when(on, (el) => el.child(svg("mods/workspace-chrome/check.svg").size(12).text_color(t.accent)));
+        }),
+      );
+  }
+
   machines(t) {
     const version = updates().core.version;
-    return v_flex().w_full()
-      .child(this.heading(t, "机器"))
-      .child(div().pb(8).text_size(12.5).line_height("18px").text_color(t.dim).child("你的其它电脑，通过 ssh 连接。断开连接后它们的终端仍在运行。"))
-      .child(this.row(t, "本机", `已连接 · ${version ? `hc ${version}` : "hc version unknown"}`, div().w(7).h(7).rounded(4).bg(t.ansi2)))
-      .children((this.machineList ?? []).map((m) => this.machineRow(t, m, version)))
-      .when(this.machineList === null && !this.machineError, (el) => el.child(h_flex().py(14).gap(8).items_center().child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900)).child(div().text_size(12.5).text_color(t.dim).child("正在读取机器…"))))
-      .when(this.machineList?.length === 0, (el) => el.child(div().py(14).text_size(12.5).text_color(t.dim).child("还没有其它机器。")))
-      .when(Boolean(this.machineError), (el) => el.child(div().py(10).text_size(12.5).text_color(t.blocked).child(this.machineError)))
-      .when(Boolean(this.machineNotice), (el) => el.child(div().py(10).text_size(12.5).text_color(t.ansi2).child(this.machineNotice)))
-      .child(h_flex().pt(16).child(this.button(t, "st-m-add", "添加机器", () => run("mod.open", { name: "machine-add" }))));
+    const activeWsl = settings()?.wsl ?? null;
+    const selectedWsl = this.person.wsl ?? null;
+    const hasWsl = window()?.platform === "windows" && (this.wslDistros.length > 0 || Boolean(selectedWsl) || Boolean(activeWsl));
+    const connected = Boolean(version);
+    const pendingRestart = hasWsl && selectedWsl !== activeWsl;
+    const localAbout = `${activeWsl ? `WSL (${activeWsl}) · ` : ""}${connected || !hasWsl ? "已连接 · " : ""}${version ? `hc ${version}` : "hc 版本未知"}${pendingRestart ? ` · 重启后切换到 ${selectedWsl ?? "Windows"}` : ""}`;
+    const restartBtn = div()
+      .id("st-wsl-restart")
+      .px(12)
+      .py(5)
+      .rounded(7)
+      .cursor_pointer()
+      .bg(t.accent)
+      .text_color(t.accent_foreground)
+      .text_size(13)
+      .font_semibold()
+      .hover((s) => s.opacity(0.9))
+      .on_click(() => run("app.restart"))
+      .child("重启");
+    const statusDot = div().w(7).h(7).rounded(4).bg(t.ansi2);
+    const localControl = hasWsl
+      ? h_flex()
+          .gap(8)
+          .items_center()
+          .child(this.wslButton(t))
+          .when(pendingRestart, (el) => el.child(restartBtn))
+          .when(connected, (el) => el.child(statusDot))
+      : statusDot;
+    const rows = [
+      this.row(t, "本机", localAbout, localControl).id("st-local-machine"),
+      ...(hasWsl && this.wslListError ? [this.row(t, "WSL", this.wslListError, div())] : []),
+      ...(this.machineList ?? []).map((m) => this.machineRow(t, m, version)),
+    ];
+    const footer = v_flex().w_full().min_h(52).px(16).py(12).gap(8).justify_center()
+      .when(this.machineList === null && !this.machineError, (el) => el.child(h_flex().gap(8).items_center().child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900)).child(div().text_size(12).text_color(t.muted).child("正在读取机器…"))))
+      .when(this.machineList?.length === 0, (el) => el.child(div().text_size(12).text_color(t.muted).child("还没有其它机器。")))
+      .when(Boolean(this.machineError), (el) => el.child(div().text_size(12).text_color(t.blocked).child(this.machineError)))
+      .when(Boolean(this.machineNotice), (el) => el.child(div().text_size(12).text_color(t.ansi2).child(this.machineNotice)))
+      .child(h_flex().child(this.button(t, "st-m-add", "添加机器", () => run("mod.open", { name: "machine-add" }))));
+    return this.group(t, "机器", [...rows, footer], "你的其它电脑，通过 ssh 连接。断开连接后它们的终端仍在运行。");
   }
 
   // Alerts ---------------------------------------------------------------
@@ -741,78 +968,103 @@ export default class Settings extends View {
     const sounds = this.person.sounds ?? {};
     const on = sounds.enabled !== false;
     const file = (f) => (f ? f.split(/[\\/]/).pop() : "Herdr 自带音效");
-    return v_flex()
-      .w_full()
-      .child(this.heading(t, "声音"))
-      .child(
-        this.row(
+    return this.group(t, "声音", [
+      this.row(
           t,
           "播放声音",
           "agent需要你时，或它在你没看的时候完成时播放。两种情况都会在角落弹出提示。",
           this.toggle(t, "st-sounds", on, (_e, cx) => this.change((p) => (p.sounds = { ...(p.sounds ?? {}), enabled: !on }), cx)),
-        ),
-      )
-      .child(this.row(t, "agent需要你", file(sounds.blocked), this.button(t, "st-play-blocked", "播放", () => playSound("blocked"))))
-      .child(this.row(t, "agent已完成", file(sounds.done), this.button(t, "st-play-done", "播放", () => playSound("done"))))
-      .child(div().pt(12).text_size(12.5).line_height("18px").text_color(t.dim).child("想用自己的声音？让agent把 settings.json 里的 sounds.done 和 sounds.blocked 指向一个 MP3。"));
+      ),
+      this.row(t, "agent需要你", file(sounds.blocked), this.button(t, "st-play-blocked", "播放", () => playSound("blocked"))),
+      this.row(t, "agent已完成", file(sounds.done), this.button(t, "st-play-done", "播放", () => playSound("done"))),
+    ], "想用自己的声音？让agent把 settings.json 里的 sounds.done 和 sounds.blocked 指向一个 MP3。");
   }
 
   // Updates --------------------------------------------------------------
 
   updates(t) {
     const u = updates();
+    const a = u.app;
+    const c = u.core;
+    const checks = !u.off_because && u.checks !== false;
     const at = (secs) => {
       const d = new Date(secs * 1000);
       return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     };
-    const checked = u.checked ? ` 上次检查：${at(u.checked)}.` : "";
-    const result = u.checking ? "检查中…" : u.checked
-      ? `已是最新。${checked}`
-      : "尚未成功检查过。请检查网络连接后重试。";
-    // Pressed: "Checking\u2026" while it looks, then "Up to date" for a moment
-    // (a find changes the row instead). One per row: an element shows once.
     const asked = this.asked && Date.now() - this.asked < 3000;
-    const check = (id) =>
-      !u.checks
-        ? null
-        : u.checking && this.asked
-          ? div().px(12).py(5).text_size(13).text_color(t.dim).child("检查中…")
-          : asked && u.checked && !u.checking
-            ? div().px(12).py(5).text_size(13).text_color(t.ansi2).child("✓ 已是最新")
-            : this.button(t, id, "立即检查", (_e, cx) => {
-                this.asked = Date.now();
-                run("app.check_updates");
-                cx.notify();
-              });
+    const current = !a.ready && !a.available && !c.ready;
+    const result = u.checking ? null : u.checked
+      ? `${current ? `${asked ? "✓ " : ""}已是最新。 ` : ""}上次检查：${at(u.checked)}。`
+      : u.check_failed
+        ? "尚未成功检查过。请检查网络连接后重试。"
+        : u.mode === "off" ? "自动检查已关闭。" : "每小时检查一次更新。"
+    const check = u.checking
+      ? div().px(12).py(5).text_size(13).text_color(t.dim).child("检查中…")
+      : this.button(t, "st-check-updates", "立即检查", (_e, cx) => {
+          this.asked = Date.now();
+          run("app.check_updates");
+          cx.notify();
+        });
     const primary = (id, label, f) =>
       div().id(id).px(12).py(5).rounded(7).cursor_pointer().bg(t.accent).text_color(t.accent_foreground).text_size(13).font_semibold().hover((s) => s.opacity(0.9)).on_click(f).child(label);
-    const app = !u.app.updates
-      ? ["这是源码构建版本：它通过 git 更新，不在这里更新。", null]
-      : u.app.ready
-        ? [`${u.app.ready} 已就绪。现在重启即可切换；退出时也会切换。`, primary("st-app-update", "重启以更新", () => run("app.update"))]
-        : [result, check("st-check-app")];
-    const c = u.core;
-    const core = c.managed
-      ? [`由 ${c.managed} 管理：请在那里更新。${c.ready ? ` ${c.ready} is available.` : ""}`, u.checks ? check("st-check-core") : null]
-      : c.updating
-        ? ["正在更新…你的终端会继续运行。", null]
-        : c.error
-          ? [`更新失败：${c.error}`, primary("st-core-retry", "重试", () => run("app.update_core"))]
-          : c.ready
-            ? [`${c.ready} 已就绪。更新期间你的终端会继续运行。`, primary("st-core-update", "更新 herdr-core", () => run("app.update_core"))]
-            : u.checks
-              ? [result, check("st-check-core")]
-              : ["未检查：源码构建版本不会查找更新。", null];
-    return v_flex()
-      .w_full()
-      .child(this.heading(t, "Herdr"))
-      .child(this.row(t, `Herdr ${u.app.version}`, app[0], h_flex().gap(8).flex_none()
-        .child(this.button(t, "st-whats-new", "更新内容", () => { closeOverlay(props()?.overlay); run("app.whats_new"); }))
-        .when(Boolean(app[1]), (el) => el.child(app[1]))))
-      .child(div().h(18))
-      .child(this.heading(t, "herdr-core"))
-      .child(this.row(t, `herdr-core ${c.version ?? ""}`, core[0], core[1] ?? div()))
-      .child(div().pt(12).text_size(12.5).line_height("18px").text_color(t.dim).child("Herdr 每小时检查两者并在角落提醒。herdr-core 运行你的终端，所以更新期间终端不受影响。"));
+    const disabled = "更新已被 HERDR_APP_NO_UPDATE 关闭。"
+    const ready = !u.off_because && a.updates && a.ready;
+    const staged = !ready ? null : u.mode === "auto"
+      ? `${ready} 已就绪。退出或重启时安装。`
+      : `${ready} 已就绪。重启即可安装。`;
+    let app;
+    if (u.off_because) {
+      app = [disabled, null];
+    } else if (!a.updates) {
+      app = ["这是源码构建版本：它通过 git 更新，不在这里更新。", null];
+    } else if (a.downloading) {
+      app = [a.available ? `正在下载 ${a.available}…` : "正在下载…", null];
+    } else if (a.available || a.error) {
+      app = [
+        a.error ? `下载失败。${a.error}` : `${a.available} 可用。`,
+        a.available ? primary("st-app-download", a.error ? "重试" : "下载", () => run("app.download_update")) : null,
+      ];
+    } else {
+      app = [null, null];
+    }
+    const core = u.off_because
+      ? ["应用内的 core 更新已关闭。", null]
+      : c.managed
+        ? [`由 ${c.managed} 管理：请在那里更新。${c.ready ? ` ${c.ready} 可用。` : ""}`, null]
+        : c.updating
+          ? ["正在更新…你的终端会继续运行。", null]
+          : c.error
+            ? [`更新失败：${c.error}`, primary("st-core-retry", "重试", () => run("app.update_core"))]
+            : c.ready
+              ? [`${c.ready} 可用。更新期间你的终端会继续运行。`, primary("st-core-update", "更新 herdr-core", () => run("app.update_core"))]
+              : checks
+                ? [null, null]
+                : ["这个版本不会检查 herdr-core 的新版本。", null];
+
+    const descriptions = {
+      auto: "每小时检查一次，并在你退出或重启时安装已下载的更新。",
+      notify: "每小时检查一次。由你决定何时下载和重启。",
+      off: "只在你点击「立即检查」时检查。",
+    };
+    return v_flex().w_full().gap(26)
+      .when(checks, (el) => el.child(this.group(t, "更新方式", [
+        this.row(t, "应用更新", descriptions[u.mode], this.segmented(t, "st-updates", [
+          ["auto", "自动"], ["notify", "仅通知"], ["off", "关闭"],
+        ], u.mode, (value, cx) => this.change((p) => {
+          if (value === "auto") delete p.updates;
+          else p.updates = value;
+        }, cx))),
+        this.row(t, "检查更新", result, check),
+      ])))
+      .child(this.group(t, "Herdr", [
+        this.row(t, `Herdr ${a.version}`, [app[0], staged].filter(Boolean).join(" "), h_flex().max_w_full().flex_wrap().gap(8)
+          .child(this.button(t, "st-whats-new", "更新内容", () => { closeOverlay(props()?.overlay); run("app.whats_new"); }))
+          .when(Boolean(app[1]), (el) => el.child(app[1]))
+          .when(Boolean(ready), (el) => el.child(primary("st-app-update", "重启以更新", () => run("app.update"))))),
+      ]))
+      .child(this.group(t, "herdr-core", [
+        this.row(t, `herdr-core ${c.version ?? ""}`, core[0], core[1] ?? div()),
+      ]));
   }
 
 
@@ -823,21 +1075,23 @@ export default class Settings extends View {
     const lines = JSON.stringify(report, null, 2).split("\n");
     return v_flex()
       .w_full()
-      .pt(14)
+      .px(16)
+      .py(12)
       .gap(4)
       .child(div().text_size(13.5).text_color(t.foreground).child(title))
-      .when(Boolean(about), (el) => el.child(div().text_size(12.5).text_color(t.dim).child(about)))
+      .when(Boolean(about), (el) => el.child(div().text_size(12).line_height("17px").text_color(t.muted).child(about)))
       .child(
         v_flex()
           .id(id)
           .mt(4)
           .w_full()
+          .min_w(0)
           .p(10)
           .rounded(8)
           .border_1()
           .border_color(t.border)
           .bg(t.background)
-          .children(lines.map((l) => div().font_family(DEFAULT_FONT).text_size(12).line_height("17px").text_color(t.muted).whitespace_nowrap().child(l || " "))),
+          .children(lines.map((l) => div().font_family(DEFAULT_FONT).text_size(12).line_height("17px").text_color(t.muted).child(l || " "))),
       );
   }
 
@@ -846,11 +1100,8 @@ export default class Settings extends View {
     const on = s ? s.setting : this.person.telemetry !== false;
     const at = (secs) => new Date(secs * 1000).toLocaleString();
     const why = s?.off_because ? `暂时关闭：${s.off_because} 在 Herdr 启动的地方已设置。` : null;
-    const body = v_flex()
-      .w_full()
-      .child(this.heading(t, "使用数据"))
-      .child(
-        this.row(
+    const rows = [
+      this.row(
           t,
           "共享匿名使用数据",
           why ?? "每天一次：你用了哪些agent和功能、空间和标签页的数量、你的系统和 Herdr 版本。绝不含终端内容，也绝不含文件、文件夹或项目名称。",
@@ -860,10 +1111,8 @@ export default class Settings extends View {
               else delete p.telemetry;
             }, cx),
           ),
-        ),
-      )
-      .child(
-        this.row(
+      ),
+      this.row(
           t,
           "我们会发送什么",
           s && !s.sends ? "这个版本不会发送任何数据：它来自源码构建。你仍可以查看正式版会发送什么。" : "离开你电脑的原文，一字不差。",
@@ -871,14 +1120,14 @@ export default class Settings extends View {
             this.showData = !this.showData;
             cx.notify();
           }),
-        ),
-      );
-    if (!this.showData) return body;
-    if (!s?.enabled) return body.child(div().pt(14).text_size(13).text_color(t.dim).child("关闭时不会收集或发送任何数据。"));
-    return body
-      .children(s.queued.map((r, i) => this.report(t, `st-tq-${i}`, `等待发送：${r.day}`, "马上按原样发送。", r)))
-      .when(Boolean(s.draft), (el) => el.child(this.report(t, "st-td", "今天到目前为止", "这是草稿：当天（UTC）结束前会不断变化，之后发送一次。", s.draft)))
-      .when(Boolean(s.last_sent), (el) => el.child(this.report(t, "st-tl", `上次发送：${s.last_sent.report.day}`, `已于 ${at(s.last_sent.at)}.`, s.last_sent.report)));
+      ),
+    ];
+    if (!this.showData) return this.group(t, "使用数据", rows);
+    if (!s?.enabled) return this.group(t, "使用数据", rows, "关闭时不会收集或发送任何数据。");
+    rows.push(...s.queued.map((r, i) => this.report(t, `st-tq-${i}`, `等待发送：${r.day}`, "马上按原样发送。", r)));
+    if (s.draft) rows.push(this.report(t, "st-td", "今天到目前为止", "这是草稿：当天（UTC）结束前会不断变化，之后发送一次。", s.draft));
+    if (s.last_sent) rows.push(this.report(t, "st-tl", `上次发送：${s.last_sent.report.day}`, `已于 ${at(s.last_sent.at)}.`, s.last_sent.report));
+    return this.group(t, "使用数据", rows);
   }
 
   // ----------------------------------------------------------------------
@@ -886,14 +1135,14 @@ export default class Settings extends View {
   render(cx) {
     const t = theme();
     const u = updates();
-    const waiting = Boolean(u.app.ready || (u.core.ready && !u.core.managed));
+    const waiting = Boolean(u.app.ready || (u.app.available && !(u.mode === "auto" && u.app.downloading)) || (u.core.ready && !u.core.managed));
+    const viewport = globalThis.window.viewport_size();
+    const zoom = settings().zoom;
+    const compact = viewport.width / zoom < 700;
     const nav = v_flex()
-      .flex_none()
-      .w(190)
+      .min_h_full()
       .p(10)
       .gap(2)
-      .border_r(1)
-      .border_color(t.border)
       .child(div().px(10).pt(6).pb(12).text_size(16).font_semibold().text_color(t.foreground).child("设置"))
       .children(
         SECTIONS.map((s) => {
@@ -907,7 +1156,7 @@ export default class Settings extends View {
             .rounded(7)
             .cursor_pointer()
             .bg(on ? t.raised : "#00000000")
-            .hover((st) => st.bg(t.raised))
+            .hover((st) => st.bg(t.hover))
             .on_click((_e, cx) => {
               this.section = s.id;
               this.picking = null;
@@ -931,7 +1180,7 @@ export default class Settings extends View {
         cx.notify();
       }))
       .w_full()
-      .h(620)
+      .h(Math.max(1, Math.min(620, viewport.height * 0.85 / zoom - 2)))
       .min_h(0)
       .items_start()
       .on_key_down((e, cx) => {
@@ -952,7 +1201,18 @@ export default class Settings extends View {
         cx.stop_propagation();
         cx.notify();
       })
-      .child(nav.h_full().child(div().flex_1()).child(this.button(t, "st-feedback", "发送反馈", () => { closeOverlay(props()?.overlay); run("app.feedback"); })))
+      .child(div()
+        .id("st-nav")
+        .flex_none()
+        .w(compact ? 148 : 190)
+        .h_full()
+        .min_h(0)
+        .border_r(1)
+        .border_color(t.border)
+        .overflow_y_scrollbar()
+        .child(nav.child(div().flex_1()).child(
+          this.button(t, "st-feedback", "发送反馈", () => { closeOverlay(props()?.overlay); run("app.feedback"); }).whitespace_nowrap(),
+        )))
       .child(
         // A bar that always shows: the pages are taller than the dialog and
         // people should see that they scroll.
@@ -970,8 +1230,8 @@ export default class Settings extends View {
               // content and a page that fits still shows a bar.
               .child(
                 div()
-                  .px(28)
-                  .py(22)
+                  .px(compact ? 14 : 28)
+                  .py(compact ? 16 : 22)
                   .child(
                     this.section === "look"
                       ? this.look(t, cx)

@@ -3,7 +3,7 @@
 # 对「应用每次启动会用内嵌源码重写」的 9 个界面文件做原地中文化 + 文件锁:
 #   mods/{confirm,prompt,peek,help} + frame/{settings,palette,welcome,whatsnew,feedback}
 # 原理: 写中文版后 chmod 444 + chflags uchg, Herdr 启动时写不进去就跳过。
-# 译文: yzj160212/herdr-zh(0.1.10)骨架配对借阅 + 移植到本机 0.1.16, 代理→agent。
+# 译文: yzj160212/herdr-zh(0.1.10)骨架配对借阅 + 移植到本机 0.1.21, 代理→agent。
 #
 # v2 改进:
 #   1. 目标根 = ${HERDR_APP_HOME:-~/.config/herdr-app}, 任意位置可运行

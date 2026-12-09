@@ -3,7 +3,7 @@
 中文的 Herdr 桌面工作台:main 布局的骨架 + 社区最强 mod 组合
 (better-tabs / better-changes / herdr-nvim / branch-pr /
 branch-issue / better-files)+ 自制紧凑侧栏「空间轨道」(hanfang-sidebar 的轨道视图)+
-全套中文界面。基于 **Herdr 0.1.16**。
+全套中文界面。基于 **Herdr 0.1.21**(译文;布局自 0.1.16 的 main 克隆演化)。
 复刻说明见 [RECIPE.md](RECIPE.md)。
 
 ![预览](preview.png)
@@ -88,7 +88,7 @@ cd hermes-bridge && ./install.sh   # ①hook 脚本 + ②六事件注册 + 一�
 > 给安装代理:zh-mods-patch 按字典就地修改已安装社区 mod 的文案
 > (幂等,pristine/ 快照自动生成,`--restore` 可还原);zh-patch 会原地替换
 > 并锁定应用自带的 9 个界面文件,执行前先 `herdr-app --version` 确认目标机
-> 是 0.1.16(译文按此版本逐行对齐),并向用户说明操作与回滚方式。
+> 是 0.1.21(译文按此版本逐行对齐),并向用户说明操作与回滚方式。
 
 ## 可选:原生界面中文化(zh-patch)
 
@@ -106,7 +106,7 @@ osascript -e 'quit app "Herdr"'; sleep 3; open -a Herdr
 日常使用无需再跑。唯一需要重跑的时机是 Herdr 升级后——不跑的后果是设置页
 等界面保持中文但停留在当前版本,新版新增的选项不会出现(不会崩溃)。
 `apply.sh --status` 随时查看九个文件的锁定状态,`--restore` 一键回滚英文。
-译文与 0.1.16 源码逐行对齐,升级后需重新移植再 apply。
+译文与 0.1.21 源码逐行对齐,升级后需重新移植再 apply。
 
 ## 升级
 

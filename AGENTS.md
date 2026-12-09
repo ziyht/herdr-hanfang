@@ -15,7 +15,7 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
 ## 四层架构(改动前先定位你要动的层)
 
 1. **布局层** `layouts/hanfang.json` — 窗口结构,树形 JSON,热重载
-2. **-zh 翻译族** — shipped mod 的中克隆(menu-zh 等),按 0.1.16 源码逐行对齐
+2. **-zh 翻译族** — shipped mod 的中克隆(menu-zh 等),按 0.1.21 源码逐行对齐
 3. **zh-mods-patch 字典** — 社区 mod 英文底版 + dicts/*.json 就地替换;
    **不变量:`pristine/<mod>` + dict == 现场 mod**,任何改动后必须复核
 4. **hanfang- 自制/分叉族** — 我们自己的东西,一律 `hanfang-` 前缀:

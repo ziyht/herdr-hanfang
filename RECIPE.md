@@ -2,7 +2,7 @@
 
 一套中文的 Herdr 桌面工作台:自 main 布局衍生的骨架上,把侧栏、标签栏、
 变更面板、文件查看全面升级为社区最强的 mod 组合,并与一套中文界面
-(窗口框架、右键菜单、通知、状态栏、设置页等)融合。跟随 Herdr 0.1.16 维护。
+(窗口框架、右键菜单、通知、状态栏、设置页等)融合。跟随 Herdr 0.1.21 维护。
 
 ![汉坊](preview.png)
 
@@ -48,7 +48,7 @@
   hermes 会话状态覆盖、token 进度条;  只需改布局一行
 - hermes-bridge/(可选):hermes 侧状态桥,六个 shell hook 事件 +
   OSC 7501 自报,详见其 README
-- 中文 mod(9 个,-zh 家族,基于 0.1.16 源码翻译):workspace-chrome-zh、
+- 中文 mod(9 个,-zh 家族,基于 0.1.21 源码翻译):workspace-chrome-zh、
   workspace-status-zh、menu-zh、toast-zh、machine-add-zh、picker-zh、
   worktree-zh、pane-zh、files-zh(供 herdr-nvim 还原原面板)
 - 社区 mod(7 个,英文原版打包):better-tabs / better-changes /
@@ -69,7 +69,7 @@
 
 ## 注意
 
-- 需要 Herdr ≥ 0.1.16
+- 需要 Herdr 0.1.21
 - 界面语言混合:窗口框架、终端右键、通知、状态栏、设置页(zh-patch)为中文;
   better-* 与 branch-* 面板本身为英文(社区原版)
 - -zh mod 是用户克隆,Herdr 升级不自动更新:与 `mods/<name>` 原版逐对 diff
