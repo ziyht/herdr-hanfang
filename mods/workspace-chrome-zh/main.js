@@ -1,6 +1,6 @@
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { theme, run, props, window, shared, setShared, updates, layout } from "herdr";
+import { theme, run, props, window, shared, setShared, updates, layout, settings } from "herdr";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -13,6 +13,21 @@ function find(node, id) {
 
 // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
 const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
+
+// The sidebar's width in px. Dragging its edge saves a weight beside the work
+// area's, so a width that was only read from size.px read as infinite.
+function sidebarWidth() {
+  const side = find(layout(), "sidebar");
+  if (side?.size?.px !== undefined) return side.size.px;
+  const row = side?.size?.weight, siblings = layout()?.children ?? [];
+  const weights = siblings.map((c) => c.size?.weight).filter((w) => w !== undefined);
+  if (row === undefined || !weights.length) return Infinity;
+  const fixed = siblings.reduce((sum, c) => sum + (c.size?.px ?? 0), 0);
+  const viewport = globalThis.window?.viewport_size?.();
+  if (!viewport?.width) return Infinity;
+  const all = ((viewport.width / settings().zoom - fixed) * row) / weights.reduce((a, b) => a + b, 0);
+  return all;
+}
 
 // To the rail (on macOS wide enough for the traffic lights), or back to the width it had.
 function toggleSidebar() {
@@ -33,18 +48,37 @@ export default class WorkspaceChrome extends View {
     const t = theme();
     const collapsed = narrow();
     if (props()?.footer) {
-      const row = (id, icon, label, dim, action) => h_flex().id(id).h(28).px(8).gap(9).items_center().rounded(8)
-        .when(collapsed, el => el.relative().w(32).px(0).justify_center().tooltip(label))
-        .text_color(dim ? t.dim : t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer()
-        .on_click(action).child(svg(`mods/workspace-chrome-zh/${icon}.svg`).size(14))
-        .when(!collapsed, el => el.child(label));
+      // 「设置」「添加机器」各占自然宽度, 横排一行。侧栏拖窄到放不下某个按钮的文字时,
+      // 那个按钮只留图标(从右边起让位); 连两个图标都放不下, 或收成轨道时, 上下叠放。
       const { app, mode } = updates();
       const dot = div().size(6).rounded_full().bg(t.accent);
-      return v_flex().size_full().bg(t.chrome).border_t(1).border_color(t.border).px(8).pt(4).pb(8).text_size(13)
-        .when(collapsed, el => el.px(0).items_center())
-        .child(row("settings", "settings", "设置", false, () => run("app.settings"))
-          .when(Boolean(app.ready || (app.available && !(mode === "auto" && app.downloading))), el => el.child(collapsed ? dot.absolute().top(5).right(6) : dot)))
-        .child(row("machine", "plus", "添加机器", true, () => run("mod.open", { name: "machine-add-zh" })));
+      const hasDot = Boolean(app.ready || (app.available && !(mode === "auto" && app.downloading)));
+      const PAD = 4, GAP = 2, IN = 5; // 按钮左右内边距 / 按钮之间 / 图标与文字之间
+      const ICON = 14, ICON_ONLY = 28; // 图标本身 / 只剩图标时的按钮宽度
+      const dotRoom = 6 + IN; // 更新小圆点 + 它前面的间距
+      let room = sidebarWidth() - 16; // 两侧各 8 的内边距
+      const bare = ICON_ONLY * 2 + GAP + (hasDot ? dotRoom : 0); // 两个只有图标的按钮
+      const stacked = collapsed || room < bare;
+      room -= bare;
+      // 文字放得下才给, 从左往右: 一个按钮比只剩图标时多出 内边距 + 图标 + 间距 + 全角 13px 一个字。
+      const words = ["设置", "添加机器"].map((label) => {
+        const more = PAD * 2 + ICON + IN + [...label].length * 13 - ICON_ONLY;
+        const fits = !stacked && room >= more;
+        if (fits) room -= more;
+        return fits;
+      });
+      const row = (id, icon, label, dim, action, text) => h_flex().id(id).h(28).items_center().rounded(8)
+        .when(text, (el) => el.px(PAD).gap(IN))
+        .when(!text, (el) => el.relative().w(ICON_ONLY).px(0).justify_center().tooltip(label))
+        .text_color(dim ? t.dim : t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)).cursor_pointer()
+        .on_click(action).child(svg(`mods/workspace-chrome-zh/${icon}.svg`).size(14).flex_none())
+        .when(text, (el) => el.child(div().min_w(0).truncate().child(label)));
+      const settingsBtn = row("settings", "settings", "设置", false, () => run("app.settings"), words[0])
+        .when(hasDot, (el) => el.child(words[0] ? dot : dot.absolute().top(5).right(6)));
+      const machine = row("machine", "plus", "添加机器", true, () => run("mod.open", { name: "machine-add-zh" }), words[1]);
+      return (stacked ? v_flex().size_full() : h_flex().w_full().flex_none().gap(GAP))
+        .items_center().bg(t.chrome).border_t(1).border_color(t.border).px(stacked ? 0 : 8).pt(4).pb(8).text_size(13)
+        .child(settingsBtn).child(machine);
     }
     return h_flex().size_full().bg(t.chrome).pl(collapsed ? 6 : 14).pr(10).gap(4).items_center().text_size(13.5)
       .when(window()?.platform === "macos" && !window()?.fullscreen && !collapsed, el => el.pl(76))

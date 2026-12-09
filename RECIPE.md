@@ -36,7 +36,7 @@
 
 - 布局 `layouts/hanfang.json`(自 main 0.1.16 克隆演化):
   root row [sidebar(brand 46 → workspace-chrome-zh / spaces w1 → hanfang-spaces +
-  agents w1 → hanfang-sidebar / footer 69 → workspace-chrome-zh),
+  agents w1 → hanfang-sidebar / footer 41 → workspace-chrome-zh(「设置」「添加机器」横排)),
   work(tabs 42 → better-tabs / work-body(main: tab active +
   herdr-nvim-header 表头 / panel 300 stack: herdr-nvim · better-changes ·
   branch-pr · branch-issue · better-files) / status 28 → workspace-status-zh)];
