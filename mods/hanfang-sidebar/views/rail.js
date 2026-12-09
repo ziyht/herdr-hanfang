@@ -234,8 +234,24 @@ export default class Rail extends View {
           .cursor_pointer()
           .text_color(this.filter.length ? t.accent : t.dim)
           .hover((s) => s.bg(t.hover).text_color(t.foreground))
-          .when(this.pressed === null, (el) => el.tooltip("按标签筛选"))
-          .on_click((_e, cx) => { cx.stop_propagation(); openTagPicker(); })
+          .when(this.pressed === null, (el) =>
+            el.tooltip(
+              this.filter.length
+                ? `筛选中:${this.filter.join("、")} · 左键关闭,右键改筛选`
+                : "按标签筛选 · 右键选择标签",
+            ),
+          )
+          // 左键:有筛选就一键关掉(不弹选择器);没筛选时等同右键,打开选择器。
+          .on_click((_e, cx) => {
+            cx.stop_propagation();
+            if (this.filter.length) this.clearFilter(cx);
+            else openTagPicker();
+          })
+          // 右键:始终打开选择器(改筛选条件)。
+          .on_mouse_down("right", (_e, cx) => {
+            cx.stop_propagation();
+            openTagPicker();
+          })
           .child(svg("mods/hanfang-sidebar/icons/tag.svg").size(12).flex_none()),
       )
       .when(this.filter.length, (el) =>
@@ -829,6 +845,10 @@ export default class Rail extends View {
         .items_center()
         .children(cells);
     };
+    // 筛选时不画「+」:筛选态下不该新建东西,而且它会孤零零掉到下一行开头。
+    // 一个 chip 都没有(比如终端全被筛掉)时整行不画,免得留一条空行。
+    const filtering = this.filter.length > 0;
+    if (filtering && groups.length === 0) return null;
     const chips = h_flex()
       .id(`rail-chips-${s.id}`)
       .relative()
@@ -841,7 +861,7 @@ export default class Rail extends View {
       .on_window_mouse_move((e, cx) => this.dragOver(i, s, e, cx))
       .on_window_mouse_up("left", (_e, cx) => this.dropOn(i, cx))
       .children(groups.map(part))
-      .child(this.plusChip(s, t));
+      .when(!filtering, (el) => el.child(this.plusChip(s, t)));
     // 落点指示线(往下拖):画在本空间终端清单的下方——插到空间行与它自己的终端图标
     // 之间是错的,整个空间(行 + 终端)作为一个整体移动。
     if (this.pressed !== null && this.over === i && this.pressed < i) chips.child(dropLine(t, false));
@@ -1027,7 +1047,9 @@ export default class Rail extends View {
       if (this.foldedMachines.has(key)) continue; // 折叠:跳过该机空间
       if (filtering && !this.spaceMatches(s)) continue; // 筛选:不匹配的空间整行跳过
       out.push(this.spaceRow(s, t, i));
-      out.push(this.chips(s, t, i));
+      // chips() 在筛选且一个终端都没命中时返回 null,别把它塞进 children。
+      const chips = this.chips(s, t, i);
+      if (chips) out.push(chips);
     }
     // 注册了但当前没有 space 挂靠的机器:尾部补分组头。
     // 断连的(unavailable)显示「无法连接」;已连接但还没开 space 的(新加机器)也要能看见、能点开。
