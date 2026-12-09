@@ -383,7 +383,7 @@ export default class Welcome extends View {
               .text_color(t.accent)
               .hover((s) => s.bg(t.hover))
               .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-              .on_click(() => run("mod.open", { name: "machine-add" }))
+              .on_click(() => run("mod.open", { name: "machine-add-zh" }))
               .child(svg(W("plus")).size(15))
               .child("添加机器"),
           ),

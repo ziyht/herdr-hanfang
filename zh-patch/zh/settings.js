@@ -810,7 +810,7 @@ export default class Settings extends View {
           .child(div().text_size(12).line_height("17px").text_color(t.muted).child(`${m.target ?? ""} · ${state} · ${m.version ? `hc ${m.version}` : "hc 版本未知"}`)))
         .when(m.keeps_running_after_logout === false, el => el.child(div().id(`st-m-logout-${m.name}`)
           .text_color(t.blocked).cursor_pointer().tooltip("断开连接后 agent 会停止。点击查看解决办法。")
-          .on_click(() => run("mod.open", { name: "machine-add" })).child("⚠")))
+          .on_click(() => run("mod.open", { name: "machine-add-zh" })).child("⚠")))
         .child(controls.flex_none()));
     if (m.state === "needs_login") {
       const command = `hc machine login ${m.name}`;
@@ -958,7 +958,7 @@ export default class Settings extends View {
       .when(this.machineList?.length === 0, (el) => el.child(div().text_size(12).text_color(t.muted).child("还没有其它机器。")))
       .when(Boolean(this.machineError), (el) => el.child(div().text_size(12).text_color(t.blocked).child(this.machineError)))
       .when(Boolean(this.machineNotice), (el) => el.child(div().text_size(12).text_color(t.ansi2).child(this.machineNotice)))
-      .child(h_flex().child(this.button(t, "st-m-add", "添加机器", () => run("mod.open", { name: "machine-add" }))));
+      .child(h_flex().child(this.button(t, "st-m-add", "添加机器", () => run("mod.open", { name: "machine-add-zh" }))));
     return this.group(t, "机器", [...rows, footer], "你的其它电脑，通过 ssh 连接。断开连接后它们的终端仍在运行。");
   }
 
