@@ -12,7 +12,8 @@ layouts/ 等固定位置,不会把它当成模块或布局,里面的文件变了
 **符号链接架构(2026-11-24 起):仓库即现场**——
 自有件(布局、hanfang-*/-zh mod、programs.json、my-icons、主题)由 install.sh 符号
 链接进现场,改现场=改仓库,git status 即时可见,无回写问题;例外件(社区 mod、
-zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合并,
+zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合并(zh-mods-patch 的引擎和字典
+由 install.sh 每次从仓库同步到现场,只有 pristine/ 快照是现场自己的),
 **只有这些才有"两边同步"**,改完现场记得拷回仓库。keys.json 由 install.sh 第 3 步
 只合并一条 `cmd-p → mod.open:picker-zh`(Herdr 默认值或缺失时才写,自定义绑定不覆盖)。
 

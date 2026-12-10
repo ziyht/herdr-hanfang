@@ -82,7 +82,8 @@ GitHub CLI(branch-pr)、`LINEARAPIKEY` 环境变量(branch-issue)。
 
 以上完成后,窗口框架(侧栏、标签栏、右键菜单、通知)即为中文。继续两步得到完整中文:
 
-**第二步(社区面板中文化)已并入 install.sh**——安装器自动拷入 zh-mods-patch
+**第二步(社区面板中文化)已并入 install.sh**——新机器上安装器自动拷入 zh-mods-patch(引擎和字典
+每次从仓库同步到现场,原版快照 pristine/ 不动)
 并对社区 mod 跑字典汉化(幂等,pristine/ 快照自动生成,`--restore` 可还原)。
 需要手工重跑时:`~/.config/herdr-app/zh-mods-patch/apply.sh`。
 
@@ -151,7 +152,7 @@ better-* 与 branch-* 社区面板为英文原版。品牌「Herdr」、术语 a
 ## 致谢与许可
 
 - Apache-2.0,见 [LICENSE](LICENSE)、[NOTICE](NOTICE)
-- better-tabs / better-changes / branch-pr / branch-issue 来自 [munza/herdr-mods](https://github.com/munza/herdr-mods)(Apache-2.0);
+- better-tabs / better-changes / better-icons / branch-pr / branch-issue 来自 [munza/herdr-mods](https://github.com/munza/herdr-mods)(Apache-2.0);
   hanfang-files、hanfang-sidebar、hanfang-tabs 分别由其 better-files、better-sidebar、better-tabs 衍生
 - herdr-nvim / herdr-nvim-header 来自 [ChmaraX/herdr-nvim](https://github.com/ChmaraX/herdr-nvim)(MIT,header 有本地修改)
 - `mods/*-zh` 与 `zh-patch/` 基于 Herdr 自带 mod 与 frame 源码翻译;

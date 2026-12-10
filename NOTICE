@@ -19,8 +19,9 @@ This product includes:
 
 2. Bundled community mods, unmodified except where noted:
 
-   - mods/better-tabs, mods/better-changes, mods/branch-pr,
-     mods/branch-issue from munza/herdr-mods (Apache License 2.0):
+   - mods/better-tabs, mods/better-changes, mods/better-icons,
+     mods/branch-pr, mods/branch-issue from munza/herdr-mods (Apache License
+     2.0):
      https://github.com/munza/herdr-mods
      mods/hanfang-files, mods/hanfang-sidebar and mods/hanfang-tabs derive
      from that repo's better-files, better-sidebar and better-tabs.

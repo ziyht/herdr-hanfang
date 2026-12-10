@@ -55,7 +55,8 @@
 - 中文 mod(9 个,-zh 家族,基于 0.1.21 源码翻译):workspace-chrome-zh、
   workspace-status-zh、menu-zh、toast-zh、machine-add-zh、picker-zh、
   worktree-zh、pane-zh、files-zh(供 herdr-nvim 还原原面板)
-- 社区 mod(6 个,英文原版打包):better-tabs / better-changes(munza/herdr-mods,Apache-2.0)、
+- 社区 mod(7 个,英文原版打包):better-tabs / better-changes / better-icons(文件图标包,munza/herdr-mods,
+  Apache-2.0;图标来自 MIT 的 Material Icon Theme)、
   branch-pr(munza,需 GitHub CLI)、
   branch-issue(munza,需 LINEARAPIKEY 环境变量)、
   herdr-nvim / herdr-nvim-header(ChmaraX/herdr-nvim,MIT;header 已改为引用 pane-zh)

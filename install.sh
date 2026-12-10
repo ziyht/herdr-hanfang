@@ -7,6 +7,7 @@
 # 自有件(布局/hanfang-*/-zh mod/programs/my-icons/主题)符号链接进 ~/.config/herdr-app,
 #   现场热编辑=改仓库文件,git status 即时可见,消灭"两边同步"问题。
 # 社区件(better-*/branch-*/herdr-nvim*)拷贝 + zh-mods-patch 字典汉化(就地改,不能链)。
+#   zh-mods-patch 工具本身和图标包 better-icons 也在仓库里,新机器上不用另外取。
 # 幂等:重复运行只修复缺失/断链;现场若有独立新内容,先回写仓库再链,不丢改动。
 # 用法: ./install.sh          环境变量 HERDR_APP_HOME 可覆盖目标根。
 set -euo pipefail
@@ -14,7 +15,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 APP="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
 
 OWN_MODS=(hanfang-sidebar hanfang-tip hanfang-links files-zh machine-add-zh menu-zh new-menu-zh pane-zh picker-zh toast-zh workspace-chrome-zh workspace-status-zh worktree-zh hanfang-files hanfang-move hanfang-tabs)
-COMMUNITY_MODS=(better-tabs better-changes branch-pr branch-issue herdr-nvim herdr-nvim-header)
+# better-icons 是「变更」「浏览」面板读的文件图标包,布局里没有它的块,但缺了就没图标。
+COMMUNITY_MODS=(better-tabs better-changes better-icons branch-pr branch-issue herdr-nvim herdr-nvim-header)
 
 mkdir -p "$APP/mods" "$APP/layouts" "$APP/themes"
 
@@ -49,11 +51,13 @@ echo "  ${#OWN_MODS[@]} mod + 布局 + programs + my-icons + 主题 ✅"
 
 echo "== 2 社区件 → 拷贝 + 字典汉化 =="
 for m in "${COMMUNITY_MODS[@]}"; do rsync -a --delete "$HERE/mods/$m/" "$APP/mods/$m/"; done
-if [ -d "$APP/zh-mods-patch" ] && [ -x "$APP/zh-mods-patch/apply.sh" ]; then
-  "$APP/zh-mods-patch/apply.sh" | tail -4
-else
-  echo "  (zh-mods-patch 未安装——如需社区面板中文: cp -R $HERE/zh-mods-patch $APP/ && $APP/zh-mods-patch/apply.sh)"
-fi
+# zh-mods-patch 工具目录是仓库的拷贝:没有就拷一份;引擎和字典每次从仓库同步
+# (pristine/ 是本机第一次应用时生成的原版快照,不动)。社区 mod 刚被仓库的原版覆盖过,
+# 字典要是旧的,上游新改的文案就翻不了。
+ZH="$APP/zh-mods-patch"
+[ -d "$ZH" ] || cp -R "$HERE/zh-mods-patch" "$APP/"
+rsync -a "$HERE/zh-mods-patch/apply.py" "$HERE/zh-mods-patch/apply.sh" "$HERE/zh-mods-patch/dicts" "$HERE/zh-mods-patch/tools" "$ZH/"
+"$ZH/apply.sh" | grep -vE '^zh-mods-patch:' | tail -12
 
 echo "== 3 键位:⌘P 指向中文 picker =="
 KEYS="$APP/keys.json"
