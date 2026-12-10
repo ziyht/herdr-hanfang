@@ -1,7 +1,7 @@
 # herdr-hanfang(汉坊)
 
 中文的 Herdr 桌面工作台:main 布局的骨架 + 社区最强 mod 组合
-(better-tabs / better-changes / herdr-nvim / branch-pr /
+(hanfang-tabs / better-changes / herdr-nvim / branch-pr /
 branch-issue / hanfang-files)+ 自制紧凑侧栏「空间轨道」(hanfang-sidebar 的轨道视图)+
 全套中文界面。基于 **Herdr 0.1.21**(译文;布局自 0.1.16 的 main 克隆演化)。
 复刻说明见 [RECIPE.md](RECIPE.md)。
@@ -10,11 +10,18 @@ branch-issue / hanfang-files)+ 自制紧凑侧栏「空间轨道」(hanfang-side
 
 ## 安装
 
+前提:Herdr 已安装并启动过一次(先生成 `~/.config/herdr-app/` 和里面的 `keys.json`)。
+
 ```sh
-git clone https://github.com/ziyht/herdr-hanfang.git
-cd herdr-hanfang
-./install.sh
+mkdir -p ~/.config/herdr-app
+git clone https://github.com/ziyht/herdr-hanfang.git ~/.config/herdr-app/hanfang
+~/.config/herdr-app/hanfang/install.sh
 ```
+
+仓库的约定位置是 **`~/.config/herdr-app/hanfang`**:Herdr 主目录下的一个子文件夹,和 `mods/`、`layouts/` 平级。
+Herdr 只读它自己的 `mods/`、`layouts/` 等固定位置,不会把这个子文件夹当成模块或布局,
+里面的文件变了它也没有反应。放别的位置也能装,但符号链接记的是绝对路径,**装好后仓库不能再挪**
+(挪了要重跑 `install.sh`,它会重建断掉的链接)。
 
 安装器采用**符号链接架构:仓库即现场**——汉坊自有件(布局、hanfang-*/-zh mod、
 programs.json、my-icons、主题)以符号链接接入 `~/.config/herdr-app/`,现场热编辑
@@ -55,6 +62,18 @@ branch-*/herdr-nvim*)保持拷贝并自动跑 zh-mods-patch 字典汉化;最后�
 (`doc.get` / `doc.set`)把这一页从原空间挪到目标空间,Herdr 收到文档变化后自己显示到新位置,
 再把终端的 `herdr.space` 标签补到目标空间。原空间只剩这一页时,移走后它会空着。
 详见 `mods/hanfang-move/move.js`(纯逻辑,有单测)和 `io.js`。
+
+标签上的图标(`mods/hanfang-tabs`)每个窗格一个,画法同侧栏:agent 的图标跟状态着色,运行中慢闪烁;
+终端回到 shell 后保留上一次程序的图标。**普通终端也有结束状态**(可选,需装 shell 钩子):
+一条命令跑完,终端不在焦点时图标按结果上色——成功用主题里「已完成」的颜色、失败用红色;
+拿到过焦点之后变灰,直到下一条命令结束。钩子在 `shell-status/`,装法:
+
+```sh
+shell-status/install.sh          # 在 ~/.zshrc 加一行,直接 source 仓库里的钩子文件
+shell-status/install.sh --remove # 回滚
+```
+
+只对 zsh、只对装了钩子的那台机器上由 Herdr 开的终端生效(远程机器要另外装)。
 
 运行依赖(缺失只影响对应面板):Neovim(文件面板)、
 GitHub CLI(branch-pr)、`LINEARAPIKEY` 环境变量(branch-issue)。
@@ -133,7 +152,7 @@ better-* 与 branch-* 社区面板为英文原版。品牌「Herdr」、术语 a
 
 - Apache-2.0,见 [LICENSE](LICENSE)、[NOTICE](NOTICE)
 - better-tabs / better-changes / branch-pr / branch-issue 来自 [munza/herdr-mods](https://github.com/munza/herdr-mods)(Apache-2.0);
-  hanfang-files、hanfang-sidebar 分别由其 better-files、better-sidebar 衍生
+  hanfang-files、hanfang-sidebar、hanfang-tabs 分别由其 better-files、better-sidebar、better-tabs 衍生
 - herdr-nvim / herdr-nvim-header 来自 [ChmaraX/herdr-nvim](https://github.com/ChmaraX/herdr-nvim)(MIT,header 有本地修改)
 - `mods/*-zh` 与 `zh-patch/` 基于 Herdr 自带 mod 与 frame 源码翻译;
   zh-patch 部分译文借自 [yzj160212/herdr-zh](https://github.com/yzj160212/herdr-zh)(Apache-2.0)

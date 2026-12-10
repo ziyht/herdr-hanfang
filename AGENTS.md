@@ -5,7 +5,11 @@
 ## 这是什么
 
 Herdr 桌面版的中文工作台发布包:布局 `hanfang.json` + mod 全家桶 + 三层汉化。
-运行现场在 `~/.config/herdr-app/`。**符号链接架构(2026-11-24 起):仓库即现场**——
+运行现场在 `~/.config/herdr-app/`。仓库的约定位置是 **`~/.config/herdr-app/hanfang`**
+(2026-12-10 定:Herdr 主目录下的子文件夹,和 mods/、layouts/ 平级;Herdr 只读自己的 mods/、
+layouts/ 等固定位置,不会把它当成模块或布局,里面的文件变了也没反应——实测过 CPU 无变化)。
+本机 2026-12-10 已从 `~/projects/ziyht/herdr-hanfang` 搬到这里;仓库再搬家后重跑 install.sh 即可(它会重建断掉的链接)。
+**符号链接架构(2026-11-24 起):仓库即现场**——
 自有件(布局、hanfang-*/-zh mod、programs.json、my-icons、主题)由 install.sh 符号
 链接进现场,改现场=改仓库,git status 即时可见,无回写问题;例外件(社区 mod、
 zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合并,
@@ -22,6 +26,18 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
    - `hanfang-sidebar` 的轨道视图 views/rail.js(空间行+终端图标横排);侧栏只有一个 mod
    - `hanfang-sidebar` better-sidebar 的分叉(agents 视图增强)
    - `hanfang-tip` 悬停信息弹层
+   - `hanfang-tabs` 标签栏:复制自社区 better-tabs(munza/herdr-mods 3.0.0),文案直接写成中文;
+     原版 better-tabs 仍在仓库里没动。汉坊自己的改动在 views/pane-icons.js:标签里每个窗格一个图标
+     (画法同侧栏轨道,最多 4 个,超出并成 +N,点图标选中标签并聚焦该窗格)。图标记忆与侧栏一致:
+     终端回落 shell 后保留上次程序的图标(灰调);标签栏自己记在 localStorage `tabs.lastProg`,
+     拿不到时读共享状态 `hanfang.lastProg`——那是 hanfang-sidebar 的 rail.js 存/公布自己的记忆
+     (`rail.lastProg`)时顺手发布的,两边模块启动先后不定,所以要现取、不要在 init 里拷贝。
+     普通终端的命令结束状态:shell 钩子 `shell-status/hanfang-shell-status.zsh` 用 `hc label`
+     往终端上打 `hanfang.cmd=<run|ok|fail>:<毫秒时间戳>`,标签栏读 `terminals()[i].labels`;
+     「开始」前台写(保证顺序,约 20ms)、「结束」后台写;读的一方只认时间戳更新的。
+     成功用 `t.done`、失败用 `t.blocked`(与 agent 一致;catppuccin 主题里 done 是蓝色不是绿)。
+     钩子是可选项,装它要改 ~/.zshrc——`shell-status/install.sh`,**先问用户**;只支持 zsh、只管本机。
+     ~/.zshrc 那一行直接 source 仓库里的文件(约定位置下每台机器路径相同),不经 ~/.local/share 中转
    - `hanfang-move` 把整个标签页移到同机器的其它空间:直接改那台机器 core 的布局文档
      (`hc connect` 的 doc.get / doc.set,带版本号,被拒就重读再试),不用 park + hc label
      ——那条路 Herdr 认领时会把窗格压成等宽一行,分屏结构就没了。纯逻辑在 move.js,

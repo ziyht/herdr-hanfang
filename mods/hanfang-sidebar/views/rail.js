@@ -117,6 +117,8 @@ export default class Rail extends View {
     // 图标记忆:终端上一个非 shell 程序的图标(命令结束回落 shell 后继续显示,
     // 直到执行下一条命令)。持久化,重开窗口/重启后仍保留。
     this.lastProg = JSON.parse(localStorage.getItem("rail.lastProg") ?? "{}");
+    // 同时公布到共享状态:标签栏(hanfang-tabs)的图标记忆以此为底,两边重启后看到的一致。
+    setShared("hanfang.lastProg", this.lastProg);
     this.updateColors(spaces());
     this.tags = loadTags({ shared, setShared });
     this.filter = loadFilter({ shared, setShared });
@@ -730,6 +732,7 @@ export default class Rail extends View {
       if (!prev || prev.icon !== (prog.icon ?? null) || prev.name !== (prog.name ?? null)) {
         this.lastProg[p.terminal] = { icon: prog.icon ?? null, tint: !!prog.tint, name: prog.name ?? null };
         try { localStorage.setItem("rail.lastProg", JSON.stringify(this.lastProg)); } catch { /* 存不下就算了 */ }
+        setShared("hanfang.lastProg", this.lastProg);
       }
     }
     let remembered = false;

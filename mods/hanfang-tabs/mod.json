@@ -1,0 +1,12 @@
+{
+  "$schema": "./mod.schema.json",
+  "version": "1.0.0",
+  "place": "none",
+  "title": "汉坊·标签栏",
+  "cloned_from": {
+    "name": "better-tabs",
+    "version": "3.0.0",
+    "source": "https://github.com/munza/herdr-mods",
+    "license": "Apache-2.0"
+  }
+}

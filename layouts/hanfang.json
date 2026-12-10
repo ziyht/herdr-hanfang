@@ -67,7 +67,7 @@
           "id": "tabs",
           "type": "block",
           "content": {
-            "mod": "better-tabs",
+            "mod": "hanfang-tabs",
             "props": {
               "rememberPanels": {
                 "container": "panel",

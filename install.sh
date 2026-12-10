@@ -1,5 +1,9 @@
 #!/bin/bash
 # 汉坊安装器 —— 符号链接架构:仓库即现场。
+# 仓库的约定位置:~/.config/herdr-app/hanfang(Herdr 主目录下的一个子文件夹,和 mods/、layouts/ 平级)。
+#   git clone https://github.com/ziyht/herdr-hanfang.git ~/.config/herdr-app/hanfang
+# Herdr 只读它自己的 mods/、layouts/ 等固定位置,不会把这个子文件夹当成模块或布局,
+# 里面的文件变了它也没有反应(实测)。放别处也能装,但符号链接记的是绝对路径,装好后仓库不能再挪。
 # 自有件(布局/hanfang-*/-zh mod/programs/my-icons/主题)符号链接进 ~/.config/herdr-app,
 #   现场热编辑=改仓库文件,git status 即时可见,消灭"两边同步"问题。
 # 社区件(better-*/branch-*/herdr-nvim*)拷贝 + zh-mods-patch 字典汉化(就地改,不能链)。
@@ -9,13 +13,18 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 APP="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
 
-OWN_MODS=(hanfang-sidebar hanfang-tip hanfang-links files-zh machine-add-zh menu-zh new-menu-zh pane-zh picker-zh toast-zh workspace-chrome-zh workspace-status-zh worktree-zh hanfang-files hanfang-move)
+OWN_MODS=(hanfang-sidebar hanfang-tip hanfang-links files-zh machine-add-zh menu-zh new-menu-zh pane-zh picker-zh toast-zh workspace-chrome-zh workspace-status-zh worktree-zh hanfang-files hanfang-move hanfang-tabs)
 COMMUNITY_MODS=(better-tabs better-changes branch-pr branch-issue herdr-nvim herdr-nvim-header)
 
 mkdir -p "$APP/mods" "$APP/layouts" "$APP/themes"
 
 link() { # $1=仓库源 $2=现场目标 —— 现场有独立新内容先回写仓库,再(重)建链接
   local src="$1" dst="$2"
+  # 链接断了(仓库搬过家)或指着别的位置:重建,指回现在的仓库。
+  if [ -L "$dst" ] && { [ ! -e "$dst" ] || [ "$(readlink "$dst")" != "$src" ]; }; then
+    echo "  🔗 链接已断或指向别处,重建: $dst"
+    rm -f "$dst"
+  fi
   if [ -e "$dst" ] && [ ! -L "$dst" ]; then
     if [ -d "$dst" ]; then
       if ! diff -r --exclude='gpui-kit.d.ts' --exclude='jsconfig.json' "$dst" "$src" >/dev/null 2>&1; then

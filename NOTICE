@@ -22,8 +22,8 @@ This product includes:
    - mods/better-tabs, mods/better-changes, mods/branch-pr,
      mods/branch-issue from munza/herdr-mods (Apache License 2.0):
      https://github.com/munza/herdr-mods
-     mods/hanfang-files and mods/hanfang-sidebar derive from that repo's
-     better-files and better-sidebar.
+     mods/hanfang-files, mods/hanfang-sidebar and mods/hanfang-tabs derive
+     from that repo's better-files, better-sidebar and better-tabs.
      Shipped as the English originals; zh-mods-patch/dicts/*.json provide
      Chinese translations applied in place (dictionary-based string
      replacement) at install time.

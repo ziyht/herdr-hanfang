@@ -37,10 +37,12 @@
 - 布局 `layouts/hanfang.json`(自 main 0.1.16 克隆演化):
   root row [sidebar(brand 46 → workspace-chrome-zh / spaces w1 → hanfang-spaces +
   agents w1 → hanfang-sidebar / footer 41 → workspace-chrome-zh(「设置」「添加机器」横排)),
-  work(tabs 42 → better-tabs / work-body(main: tab active +
+  work(tabs 42 → hanfang-tabs / work-body(main: tab active +
   herdr-nvim-header 表头 / panel 300 stack: herdr-nvim · better-changes ·
   branch-pr · branch-issue · hanfang-files) / status 28 → workspace-status-zh)];
   根字段 toast=toast-zh、terminal_menu=menu-zh、floating herdr-nvim-sync
+- 标签里的图标(hanfang-tabs/views/pane-icons.js):每个窗格一个,画法同侧栏轨道;普通终端一条命令
+  跑完后按成功/失败上色(不在焦点时),看过变灰——需要 shell 钩子 shell-status/(可选,`shell-status/install.sh`)
 - 移动标签页(hanfang-move):终端右键「移动标签页到空间…」把整个标签页(所有窗格和分屏)
   挪到同机器的其它空间,名字、分屏树、比例原样保留
 - 自制视图:hanfang-sidebar/views/rail.js「空间轨道」(紧凑侧栏,空间行 + 终端图标横排、
