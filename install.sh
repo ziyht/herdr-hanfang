@@ -10,7 +10,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 APP="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
 
 OWN_MODS=(hanfang-sidebar hanfang-tip hanfang-links files-zh machine-add-zh menu-zh new-menu-zh pane-zh picker-zh toast-zh workspace-chrome-zh workspace-status-zh worktree-zh hanfang-files)
-COMMUNITY_MODS=(better-tabs better-changes better-files branch-pr branch-issue herdr-nvim herdr-nvim-header)
+COMMUNITY_MODS=(better-tabs better-changes branch-pr branch-issue herdr-nvim herdr-nvim-header)
 
 mkdir -p "$APP/mods" "$APP/layouts" "$APP/themes"
 

@@ -2,7 +2,7 @@
 
 中文的 Herdr 桌面工作台:main 布局的骨架 + 社区最强 mod 组合
 (better-tabs / better-changes / herdr-nvim / branch-pr /
-branch-issue / better-files)+ 自制紧凑侧栏「空间轨道」(hanfang-sidebar 的轨道视图)+
+branch-issue / hanfang-files)+ 自制紧凑侧栏「空间轨道」(hanfang-sidebar 的轨道视图)+
 全套中文界面。基于 **Herdr 0.1.21**(译文;布局自 0.1.16 的 main 克隆演化)。
 复刻说明见 [RECIPE.md](RECIPE.md)。
 
@@ -125,8 +125,8 @@ better-* 与 branch-* 社区面板为英文原版。品牌「Herdr」、术语 a
 ## 致谢与许可
 
 - Apache-2.0,见 [LICENSE](LICENSE)、[NOTICE](NOTICE)
-- better-tabs / better-changes / better-files /
-  branch-pr / branch-issue 来自 [munza/herdr-mods](https://github.com/munza/herdr-mods)(Apache-2.0)
+- better-tabs / better-changes / branch-pr / branch-issue 来自 [munza/herdr-mods](https://github.com/munza/herdr-mods)(Apache-2.0);
+  hanfang-files、hanfang-sidebar 分别由其 better-files、better-sidebar 衍生
 - herdr-nvim / herdr-nvim-header 来自 [ChmaraX/herdr-nvim](https://github.com/ChmaraX/herdr-nvim)(MIT,header 有本地修改)
 - `mods/*-zh` 与 `zh-patch/` 基于 Herdr 自带 mod 与 frame 源码翻译;
   zh-patch 部分译文借自 [yzj160212/herdr-zh](https://github.com/yzj160212/herdr-zh)(Apache-2.0)

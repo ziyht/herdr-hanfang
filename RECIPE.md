@@ -17,7 +17,7 @@
 - 中央终端:10px 圆角卡片;窗格表头是 herdr-nvim-header,显示程序/会话名与状态
 - 右侧 300px 可隐藏面板,五个标签页:
   文件(herdr-nvim:完整 Neovim 文件树与编辑)、变更(better-changes:提交框+diff)、
-  Pull Requests(branch-pr)、Issues(branch-issue)、浏览(better-files 只读文件浏览器)
+  Pull Requests(branch-pr)、Issues(branch-issue)、浏览(hanfang-files 只读文件浏览器,复刻自 better-files)
 - 底部 28px 状态栏(中文):本机/机器名、分支、「N 个 agent」「N 个需要你」
 - 底部右下角浮动小块:herdr-nvim 同步指示
 - 主题跟随你的设置;仓库附带 Catppuccin Mocha 主题文件,可选安装
@@ -39,7 +39,7 @@
   agents w1 → hanfang-sidebar / footer 41 → workspace-chrome-zh(「设置」「添加机器」横排)),
   work(tabs 42 → better-tabs / work-body(main: tab active +
   herdr-nvim-header 表头 / panel 300 stack: herdr-nvim · better-changes ·
-  branch-pr · branch-issue · better-files) / status 28 → workspace-status-zh)];
+  branch-pr · branch-issue · hanfang-files) / status 28 → workspace-status-zh)];
   根字段 toast=toast-zh、terminal_menu=menu-zh、floating herdr-nvim-sync
 - 自制视图:hanfang-sidebar/views/rail.js「空间轨道」(紧凑侧栏,空间行 + 终端图标横排、
   拆分窗格分组框、悬停弹整空间终端清单[hanfang-tip 弹层,等宽字体随 UI
@@ -51,8 +51,8 @@
 - 中文 mod(9 个,-zh 家族,基于 0.1.21 源码翻译):workspace-chrome-zh、
   workspace-status-zh、menu-zh、toast-zh、machine-add-zh、picker-zh、
   worktree-zh、pane-zh、files-zh(供 herdr-nvim 还原原面板)
-- 社区 mod(7 个,英文原版打包):better-tabs / better-changes /
-  better-files(munza/herdr-mods,Apache-2.0)、branch-pr(munza,需 GitHub CLI)、
+- 社区 mod(6 个,英文原版打包):better-tabs / better-changes(munza/herdr-mods,Apache-2.0)、
+  branch-pr(munza,需 GitHub CLI)、
   branch-issue(munza,需 LINEARAPIKEY 环境变量)、
   herdr-nvim / herdr-nvim-header(ChmaraX/herdr-nvim,MIT;header 已改为引用 pane-zh)
 - `zh-mods-patch/`(社区面板中文化):字典式就地翻译引擎 + 6 个字典
