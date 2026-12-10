@@ -49,6 +49,13 @@ branch-*/herdr-nvim*)保持拷贝并自动跑 zh-mods-patch 字典汉化;最后�
 规则只认源码类扩展名,路径为空(远程/未解析)、点击在别的机器上、或 herdr-nvim 拉不起 nvim 时
 一律交回 Herdr 原生打开方式。布局 root 的 `"link_handlers": ["hanfang-links"]` 决定顺序。
 
+把整个标签页挪到同一台机器的另一个空间(`mods/hanfang-move`):终端右键菜单的「移动标签页到空间…」,
+或命令面板的「移动标签页到其它空间…」(焦点所在的标签页)。所有窗格一起走,终端不停;
+标签页 id、窗格 id、名字、分屏树和比例都原样保留。做法是在那台机器 core 的布局文档里
+(`doc.get` / `doc.set`)把这一页从原空间挪到目标空间,Herdr 收到文档变化后自己显示到新位置,
+再把终端的 `herdr.space` 标签补到目标空间。原空间只剩这一页时,移走后它会空着。
+详见 `mods/hanfang-move/move.js`(纯逻辑,有单测)和 `io.js`。
+
 运行依赖(缺失只影响对应面板):Neovim(文件面板)、
 GitHub CLI(branch-pr)、`LINEARAPIKEY` 环境变量(branch-issue)。
 

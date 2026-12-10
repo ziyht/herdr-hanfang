@@ -41,6 +41,8 @@
   herdr-nvim-header 表头 / panel 300 stack: herdr-nvim · better-changes ·
   branch-pr · branch-issue · hanfang-files) / status 28 → workspace-status-zh)];
   根字段 toast=toast-zh、terminal_menu=menu-zh、floating herdr-nvim-sync
+- 移动标签页(hanfang-move):终端右键「移动标签页到空间…」把整个标签页(所有窗格和分屏)
+  挪到同机器的其它空间,名字、分屏树、比例原样保留
 - 自制视图:hanfang-sidebar/views/rail.js「空间轨道」(紧凑侧栏,空间行 + 终端图标横排、
   拆分窗格分组框、悬停弹整空间终端清单[hanfang-tip 弹层,等宽字体随 UI
   配置、状态与 token 用量分色、100ms 延时])

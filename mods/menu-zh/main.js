@@ -53,6 +53,8 @@ function items(p, git) {
             ]
           : []),
         ...(parent ? [[`送回 ${parent.name || parent.address}`, "terminal.park", { terminal: term.address }]] : []),
+        // 以窗格所在的标签页为单位:整页(所有窗格和分屏)一起移到别的空间。
+        ...(inTab ? [["移动标签页到空间…", "move-tab", { tab: panes().find((p) => p.pane === tg.pane)?.tab }]] : []),
         ...(inTab ? [["关闭窗格", "pane.close", { pane: tg.pane }]] : []),
       ];
     }
@@ -83,7 +85,7 @@ function items(p, git) {
 }
 
 function menuIcon(command, args) {
-  const name = command === "tags" ? "tag" : command.endsWith(".close") ? "x" : command.endsWith(".rename") ? "square-pen" : command.endsWith(".new") ? "plus" : command === "worktree" ? "git-branch" : command === "app.help" ? "terminal" : command === "app.theme" ? "settings" : command === "pane.split" ? (args?.direction === "down" ? "panel-bottom" : "panel-right") : command === "pane.zoom" ? "square" : "terminal";
+  const name = command === "tags" ? "tag" : command === "move-tab" ? "layers" : command.endsWith(".close") ? "x" : command.endsWith(".rename") ? "square-pen" : command.endsWith(".new") ? "plus" : command === "worktree" ? "git-branch" : command === "app.help" ? "terminal" : command === "app.theme" ? "settings" : command === "pane.split" ? (args?.direction === "down" ? "panel-bottom" : "panel-right") : command === "pane.zoom" ? "square" : "terminal";
   if (command === "tags") return "mods/hanfang-sidebar/icons/tag.svg";
   return `mods/workspace-chrome-zh/${name}.svg`;
 }
@@ -164,6 +166,7 @@ export default class Menu extends View {
     if (!it) return;
     closeOverlay(props()?.overlay);
     if (it[1] === "worktree") openOverlay({ mod: "worktree-zh", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
+    else if (it[1] === "move-tab") openOverlay({ mod: "hanfang-move", kind: "popup", width: 300, height: 280, props: it[2] });
     else if (it[1] === "tags") {
       const a = it[2];
       const name = a.kind === "space" ? (spaces().find((s) => s.id === a.id)?.name ?? "") : (panes().find((p) => p.pane === a.pane)?.name ?? a.terminal ?? "");

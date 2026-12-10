@@ -1,0 +1,21 @@
+{
+  "place": "none",
+  "title": "汉坊·移动标签页",
+  "version": "1.0.0",
+  "overlay": {
+    "kind": "popup",
+    "width": 300,
+    "height": 280
+  },
+  "palette": [
+    {
+      "title": "移动标签页到其它空间…",
+      "command": "mod.open",
+      "args": {
+        "name": "hanfang-move"
+      },
+      "words": "move tab space 标签页 空间 移动 挪",
+      "group": "窗格"
+    }
+  ]
+}

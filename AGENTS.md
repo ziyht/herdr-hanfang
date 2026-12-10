@@ -22,6 +22,10 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
    - `hanfang-sidebar` 的轨道视图 views/rail.js(空间行+终端图标横排);侧栏只有一个 mod
    - `hanfang-sidebar` better-sidebar 的分叉(agents 视图增强)
    - `hanfang-tip` 悬停信息弹层
+   - `hanfang-move` 把整个标签页移到同机器的其它空间:直接改那台机器 core 的布局文档
+     (`hc connect` 的 doc.get / doc.set,带版本号,被拒就重读再试),不用 park + hc label
+     ——那条路 Herdr 认领时会把窗格压成等宽一行,分屏结构就没了。纯逻辑在 move.js,
+     有单测 `node --test mods/hanfang-move/test/`;真实操作在 io.js
 
 ## 硬规则
 
