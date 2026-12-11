@@ -27,7 +27,10 @@ const isHermes = (p) => p.app === "hermes" || p.program?.key === "hermes";
 
 // 运行中:agent 报告 working,或 shell 前台有程序在执行(zsh 跑命令、nvim、kubectl…)。
 // hermes 例外:它没有 OSC 状态时不闪,避免误报(与侧栏一致)。
+// mod 窗格(文件查看器、变更面板…)没有终端,不可能在跑命令,一律不算运行中——
+// 否则它们会被 !(shell||agent) 判成 true,图标永远闪。
 function running(p) {
+  if (!p.terminal) return false;
   if (isHermes(p)) return p.status === "working";
   return p.status === "working" || !(p.program?.shell || p.program?.agent);
 }
@@ -82,9 +85,11 @@ export const paneIconMethods = {
     const status = p.status === "done" && p.focused ? "idle" : p.status;
     const color = busy ? t.ansi3 : tone(t, outcome ?? status);
     // 模块窗格没有程序,用模块自己发布的图标(better-changes / better-files 的做法)。
+    // 这些图标都是单色描边 svg(stroke="currentColor"),要用 svg() 才吃得到颜色;
+    // 走 image() 的话 currentColor 不生效,描边会渲染成和背景差不多的深灰。
     let program = p.terminal
       ? { ...(p.program ?? {}) }
-      : { icon: shared("mod-icons")?.[p.mod] ?? null, tint: false };
+      : { icon: shared("mod-icons")?.[p.mod] ?? null, tint: true };
     let remembered = false;
     if (!p.terminal) {
       /* 模块窗格:不参与记忆 */
@@ -104,11 +109,14 @@ export const paneIconMethods = {
       program = { ...this.lastProgram(p.terminal) }; // 回落 shell:沿用上次的图标
       remembered = true;
     }
-    const ink = remembered && !outcome ? t.muted : color;
+    // 记忆态用 dim(比 muted 亮一档),深色主题下也看得清;
+    // 原来的 muted 和标签栏背景几乎同色,图标像消失了。
+    // mod 窗格没有记忆态、没有命令结果,直接用正常前景色,别压暗。
+    const ink = !p.terminal ? (p.focused ? t.foreground : t.muted) : remembered && !outcome ? t.dim : color;
     let icon = program.icon
       ? program.tint
         ? svg(program.icon).size(12).text_color(ink)
-        : image(program.icon).size(12).when(remembered && !outcome, (el) => el.opacity(0.55))
+        : image(program.icon).size(12).when(remembered && !outcome, (el) => el.opacity(0.8))
       : div().text_size(10).text_color(ink).child([...(program.name ?? "?")][0]?.toUpperCase() ?? "?");
     if (busy) icon = icon.loop("opacity", PULSE);
     return h_flex()
