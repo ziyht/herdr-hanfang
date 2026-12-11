@@ -63,6 +63,15 @@ branch-*/herdr-nvim*)保持拷贝并自动跑 zh-mods-patch 字典汉化;最后�
 再把终端的 `herdr.space` 标签补到目标空间。原空间只剩这一页时,移走后它会空着。
 详见 `mods/hanfang-move/move.js`(纯逻辑,有单测)和 `io.js`。
 
+会话恢复(`mods/hanfang-resume`):hc core 重启丢了 holder、holder 崩溃或机器重启之后,终端会被重建成
+一个空 shell,里面 agent 的会话就断了。现在:① agent 开始会话时把会话 id 打到终端标签上;② 终端被重建后
+自动把 `claude --resume <id>` 敲回去(你自己退出 agent 不会触发);③ 在**标签栏或侧栏的窗格图标上右键**
+→「恢复会话…」,列出这个窗格的上次会话和同目录最近的 Claude / Codex / Hermes 会话,回车恢复。
+①需要装 Claude 的 hook(可选,只支持本机):`resume-hooks/install.sh`,往 `~/.claude/settings.json`
+追加一条 SessionStart;装之前跑的会话不会被记住。Hermes 不用装:它在 hc 新建的终端里会自己上报恢复
+命令,core 原生就能恢复(2026-12 之前建的老终端除外)。Codex 目前只能右键手动恢复。
+详见 `resume-hooks/README.md`;判断逻辑在 `mods/hanfang-resume/core.js`(纯逻辑,有单测)。
+
 标签上的图标(`mods/hanfang-tabs`)每个窗格一个,画法同侧栏:agent 的图标跟状态着色,运行中慢闪烁;
 终端回到 shell 后保留上一次程序的图标。**普通终端也有结束状态**(可选,需装 shell 钩子):
 一条命令跑完,终端不在焦点时图标按结果上色——成功用主题里「已完成」的颜色、失败用红色;

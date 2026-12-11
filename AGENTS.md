@@ -43,6 +43,17 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
      (`hc connect` 的 doc.get / doc.set,带版本号,被拒就重读再试),不用 park + hc label
      ——那条路 Herdr 认领时会把窗格压成等宽一行,分屏结构就没了。纯逻辑在 move.js,
      有单测 `node --test mods/hanfang-move/test/`;真实操作在 io.js
+   - `hanfang-resume` 会话恢复:core 重启丢了 holder / holder 崩溃 / 机器重启后,终端会被重建成
+     空 shell,agent 的会话就断了。三层:① agent 把会话 id 打到终端标签 `hanfang.session=<agent>:<id>`
+     (`resume-hooks/`,目前只有 Claude 的 SessionStart hook;Hermes 自己上报 OSC 7577,core 原生恢复,
+     不用 hook;Codex 没接,见 resume-hooks/README.md);② 布局里高度 0 的常驻副本每秒对一遍终端,
+     「有标签 + 回到 shell + shell 的 pid 变了」就把 `<agent> resume <id>` 敲进去(判断在 core.js 的
+     `reconcile`,纯逻辑,有单测 `node --test mods/hanfang-resume/test/`);③ 右键标签栏/侧栏的窗格图标
+     →「恢复会话…」,列出这个窗格的上次会话和同目录最近的会话(store.js 读三家会话库,三家轮着排)。
+     改这个 mod 的代码后**常驻副本不会热重载**(弹层副本是新的),要 `app.restart` 才生效。
+     几个踩过的坑:cx.timer 回调里起的任务在回调返回后就被收走,所以常驻循环用 init 里的
+     `cx.spawn`;终端重建途中 `pid` 是空的;`hc send` 失败时退出码也可能是 0,要看 stdout
+     (`core.js` 的 `sent`);mod 里的 `fs` 没有 stat/open,读会话文件走 `exec`。
 
 ## 硬规则
 
@@ -86,6 +97,8 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
 - zh-mods-patch 不变量:pristine+dict == 现场(社区 mod 是例外件)
 - 符号链接健康:自有件(13 mod + 布局 + programs/my-icons/主题)链接在位、无断链
   (`ls -l ~/.config/herdr-app/mods/ | grep '\->'`);例外件现场改过需拷回仓库
+- resume-hooks:Claude 的 SessionStart hook 在位(`~/.claude/settings.json` 的 `hooks.SessionStart` 里有
+  `hanfang/resume-hooks/claude-session.sh`;缺了跑 `resume-hooks/install.sh`)
 - 新环境安装/换机后:hermes-bridge 三件套在位检查(agent-hooks/herdr-status.py、
   hooks 六事件注册、launcher OSC 段)——不随汉坊包安装、不随 ~/.hermes 迁移;
   有缺项必须向用户报备供选择,不得默默略过(2026-11-23 换机漏装实录)

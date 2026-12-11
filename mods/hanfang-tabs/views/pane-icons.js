@@ -3,7 +3,7 @@
 // 运行中的慢闪烁;不可着色的图片图标保持原样,右下角加状态角点。
 import { div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { run, shared, terminals } from "herdr";
+import { run, shared, terminals, openOverlay } from "herdr";
 
 // 图标记忆(与侧栏一致):终端上一个非 shell 程序的图标。命令结束、agent 退出回落到 shell 后
 // 继续显示它,直到执行下一条命令才更新;持久化,重启后仍保留。记忆态用灰调画,和「正在跑」区分。
@@ -136,6 +136,14 @@ export const paneIconMethods = {
         run("tab.select", { id: p.tab });
         run("pane.focus", { pane: p.pane });
       })
+      // 右键:恢复会话(这个窗格的上次会话 + 同目录最近的会话)。只管本机终端。
+      .when(Boolean(p.terminal) && !p.terminal.includes("/"), (el) =>
+        el.on_mouse_down("right", (_e, cx) => {
+          cx.stop_propagation();
+          run("tab.select", { id: p.tab });
+          openOverlay({ mod: "hanfang-resume", kind: "popup", width: 520, height: 400, props: { terminal: p.terminal } });
+        }),
+      )
       .child(icon)
       .when(Boolean(program.icon) && !program.tint, (el) =>
         el.child(

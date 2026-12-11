@@ -55,6 +55,8 @@ function items(p, git) {
         ...(parent ? [[`送回 ${parent.name || parent.address}`, "terminal.park", { terminal: term.address }]] : []),
         // 以窗格所在的标签页为单位:整页(所有窗格和分屏)一起移到别的空间。
         ...(inTab ? [["移动标签页到空间…", "move-tab", { tab: panes().find((p) => p.pane === tg.pane)?.tab }]] : []),
+        // 这个窗格的上次会话 + 同目录最近的会话,选一个恢复(hanfang-resume)。
+        ...(term && !term.address.includes("/") ? [["恢复会话…", "resume", { terminal: term.address }]] : []),
         ...(inTab ? [["关闭窗格", "pane.close", { pane: tg.pane }]] : []),
       ];
     }
@@ -167,6 +169,7 @@ export default class Menu extends View {
     closeOverlay(props()?.overlay);
     if (it[1] === "worktree") openOverlay({ mod: "worktree-zh", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
     else if (it[1] === "move-tab") openOverlay({ mod: "hanfang-move", kind: "popup", width: 300, height: 280, props: it[2] });
+    else if (it[1] === "resume") openOverlay({ mod: "hanfang-resume", kind: "popup", width: 520, height: 400, props: it[2] });
     else if (it[1] === "tags") {
       const a = it[2];
       const name = a.kind === "space" ? (spaces().find((s) => s.id === a.id)?.name ?? "") : (panes().find((p) => p.pane === a.pane)?.name ?? a.terminal ?? "");

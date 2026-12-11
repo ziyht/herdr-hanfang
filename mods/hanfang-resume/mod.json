@@ -1,0 +1,15 @@
+{
+  "place": "none",
+  "title": "汉坊·恢复会话",
+  "version": "1.0.0",
+  "overlay": { "kind": "popup", "width": 520, "height": 400 },
+  "palette": [
+    {
+      "title": "恢复会话…",
+      "command": "mod.open",
+      "args": { "name": "hanfang-resume" },
+      "words": "resume session restore 会话 恢复 claude codex hermes",
+      "group": "窗格"
+    }
+  ]
+}
