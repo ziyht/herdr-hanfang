@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseLabel, commandFor, kindOf, reconcile, LABEL, CLAIM_MS, sent } from "../core.js";
-import { claudeSlug, claudeTitle, codexMeta, codexTitle, clean, clip, ago } from "../sessions.js";
+import { parseLabel, commandFor, kindOf, reconcile, LABEL, CLAIM_MS, sent, dshUnlabelled, appOf } from "../core.js";
+import { claudeSlug, claudeTitle, codexMeta, codexTitle, clean, clip, ago, padSlug, messageTitle, dshTitle } from "../sessions.js";
 
 const ID = "0f91622b-3f1a-43ee-a571-ae807299517a";
 const agent = (address, extra = {}) => ({ address, agent: "claude-code", pid: 100, labels: { [LABEL]: `claude:${ID}` }, ...extra });
@@ -121,4 +121,32 @@ test("hc send 成没成功看 stdout,退出码不可靠", () => {
   assert.equal(sent({ code: 1, stdout: '{"started":null}' }), false);
   assert.equal(sent({ code: 0, stdout: "" }), false);
   assert.equal(sent(null), false);
+});
+
+test("dsh-tui 没有标签时才补,同目录有两个以上就不猜", () => {
+  const ID2 = "938b6060-f493-4c71-a222-7e435d300333";
+  const dshT = (address, cwd, labels = {}) => ({ address, cwd, pid: 7, foreground: { argv: ["node", "dsh-tui"] }, agent: "dsh-tui", status: { app: "dsh-tui", state: "idle" }, labels });
+  assert.deepEqual(dshUnlabelled([dshT("t1", "/a")]).map((x) => x.address), ["t1"]);
+  assert.deepEqual(dshUnlabelled([dshT("t1", "/a"), dshT("t2", "/a")]), [], "同目录两个:分不清");
+  assert.deepEqual(dshUnlabelled([dshT("t1", "/a"), dshT("t2", "/b")]).map((x) => x.address), ["t1", "t2"]);
+  assert.deepEqual(dshUnlabelled([dshT("t1", "/a", { [LABEL]: `dsh:${ID2}` })]), [], "已经有 dsh 标签");
+  assert.deepEqual(dshUnlabelled([dshT("t1", "/a", { [LABEL]: `claude:${ID}` })]).map((x) => x.address), ["t1"], "标签是别的 agent 的:要换");
+  assert.deepEqual(dshUnlabelled([dshT("zw/t1", "/a")]), [], "远程的不管");
+  assert.equal(commandFor({ agent: "dsh", id: ID2 }), `dsh-tui --resume ${ID2}`);
+  assert.equal(commandFor({ agent: "pi", id: ID }), `pi --session ${ID}`);
+  assert.equal(commandFor({ agent: "omp", id: ID }), `omp --resume ${ID}`);
+  assert.equal(kindOf(dshT("t1", "/a")), "agent");
+  assert.equal(appOf(dshT("t1", "/a")), "dsh");
+  // 真实数据里 agent 是空的,只有 status.app = dsh-tui、前台是 node。
+  const real = { address: "t40", cwd: "/private/tmp", pid: 1, agent: null, foreground: { argv: ["node", "/x/dsh-tui"] }, status: { app: "dsh-tui" } };
+  assert.deepEqual(dshUnlabelled([{ ...real, status: "done", report: { app: "dsh-tui", state: "done" } }]).map((x) => x.address), ["t40"], "app 里的形状:status 是字符串,上报在 report");
+  assert.equal(kindOf(real), "agent");
+  assert.deepEqual(dshUnlabelled([real]).map((x) => x.address), ["t40"]);
+});
+
+test("pi / omp / dsh 的会话标题", () => {
+  assert.equal(padSlug("/Users/a/b-c"), "--Users-a-b-c--"); assert.equal(padSlug("/private/tmp"), "--private-tmp--");
+  assert.equal(messageTitle('{"type":"session","id":"x"}\n{"type":"message","message":{"role":"user","content":[{"type":"text","text":"帮我看看这个报错"}]}}'), "帮我看看这个报错");
+  assert.equal(messageTitle('{"type":"message","message":{"role":"assistant","content":[{"type":"text","text":"好的"}]}}'), "");
+  assert.equal(dshTitle('{"role":"user","source":{"kind":"system"},"content":[{"type":"text","text":"<system>"}]}\n{"role":"user","source":{"kind":"user"},"content":[{"type":"text","text":"你好"}]}'), "你好");
 });

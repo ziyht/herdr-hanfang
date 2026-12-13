@@ -10,16 +10,22 @@ export const LIVE = "hanfang.resume.live";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-// 三个 agent 的会话 id 形状和恢复命令。id 先过正则才拼进命令:标签是外部写进来的,
+// 各 agent 的会话 id 形状和恢复命令。id 先过正则才拼进命令:标签是外部写进来的,
 // 绝不能把里面的内容原样敲进 shell。
 export const AGENTS = {
   claude: { name: "Claude", id: UUID, cmd: (id) => `claude --resume ${id}` },
   codex: { name: "Codex", id: UUID, cmd: (id) => `codex resume ${id}` },
   hermes: { name: "Hermes", id: /^[A-Za-z0-9_-]{8,160}$/, cmd: (id) => `hermes --resume ${id}` },
+  // pi、omp、Hermes 自己会上报 OSC 7577,在 hc 新建的终端里由 core 原生恢复,
+  // 不打标签;写在这儿是为了右键列表能认它们、能把它们敲回去。
+  pi: { name: "pi", id: UUID, cmd: (id) => `pi --session ${id}` },
+  omp: { name: "OMP", id: UUID, cmd: (id) => `omp --resume ${id}` },
+  // dsh-tui 不上报、也没有 hook:标签由常驻副本按「同目录最新的会话」补(见 store.js 的 dshLatest)。
+  dsh: { name: "DSH", id: UUID, cmd: (id) => `dsh-tui --resume ${id}` },
 };
 
 // hc ls 报的 agent 名 → 我们的键。shell 不在里面(见 shellOf)。
-const APP = { "claude-code": "claude", claude: "claude", codex: "codex", hermes: "hermes" };
+const APP = { "claude-code": "claude", claude: "claude", codex: "codex", hermes: "hermes", pi: "pi", omp: "omp", "dsh-tui": "dsh" };
 
 export function parseLabel(value) {
   if (typeof value !== "string") return null;
@@ -34,16 +40,31 @@ export function commandFor(key) {
   return key && AGENTS[key.agent]?.id.test(key.id) ? AGENTS[key.agent].cmd(key.id) : null;
 }
 
+// hc 报的 agent 名对应我们的键;不认识的(或 shell)返回 null。
+// app 里终端的上报字段叫 report({ app, state }),hc get 的 JSON 里叫 status:两处都认。
+export function appOf(t) {
+  return APP[String(t?.report?.app ?? t?.status?.app ?? t?.agent ?? "").toLowerCase()] ?? null;
+}
+
+// 需要补 dsh 标签的终端:dsh-tui 在跑、标签不是 dsh 的,并且同一目录下只有它一个
+// dsh-tui 终端。dsh-tui 不上报恢复命令也没有 hook,只能认「这个目录最新的会话」;
+// 两个以上终端同目录时分不清是谁的,不猜。
+export function dshUnlabelled(terminals) {
+  const all = (terminals ?? []).filter((t) => local(t) && kindOf(t) === "agent" && appOf(t) === "dsh");
+  return all.filter((t) => parseLabel(t.labels?.[LABEL])?.agent !== "dsh" && all.filter((x) => x.cwd === t.cwd).length === 1);
+}
+
 const SHELLS = /^(zsh|bash|sh|fish|nu|pwsh|powershell|cmd|ksh)$/;
 
 // 终端里现在跑的是什么:"shell"(可以往里敲命令)、"agent" 或 "other"。
 export function kindOf(t) {
   // 重建成 shell 的终端 agent 字段是空的,只有前台进程:zsh -l。
   const first = String(t?.foreground?.argv?.[0] ?? t?.argv?.[0] ?? "").split("/").pop().toLowerCase();
+  // dsh-tui 上报的是 app(dsh-tui),前台进程是 node,两边都得认。
   const name = String(t?.agent ?? t?.program?.key ?? first).toLowerCase();
   if (!name) return "shell";
   if (SHELLS.test(name) || t?.program?.shell === true) return "shell";
-  if (t?.program?.agent === true || APP[name]) return "agent";
+  if (t?.program?.agent === true || APP[name] || appOf(t)) return "agent";
   return "other";
 }
 

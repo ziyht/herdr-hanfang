@@ -45,11 +45,13 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
      有单测 `node --test mods/hanfang-move/test/`;真实操作在 io.js
    - `hanfang-resume` 会话恢复:core 重启丢了 holder / holder 崩溃 / 机器重启后,终端会被重建成
      空 shell,agent 的会话就断了。三层:① agent 把会话 id 打到终端标签 `hanfang.session=<agent>:<id>`
-     (`resume-hooks/`,目前只有 Claude 的 SessionStart hook;Hermes 自己上报 OSC 7577,core 原生恢复,
-     不用 hook;Codex 没接,见 resume-hooks/README.md);② 布局里高度 0 的常驻副本每秒对一遍终端,
+     (`resume-hooks/`:Claude 和 Codex 的 SessionStart hook;Hermes、pi 自己上报 OSC 7577,由 core 原生恢复,
+     不用 hook;dsh-tui 没法上报,mod 按「同目录最新的会话」猜并打标签;omp 只能手动,见 resume-hooks/README.md);② 布局里高度 0 的常驻副本每秒对一遍终端,
      「有标签 + 回到 shell + shell 的 pid 变了」就把 `<agent> resume <id>` 敲进去(判断在 core.js 的
      `reconcile`,纯逻辑,有单测 `node --test mods/hanfang-resume/test/`);③ 右键标签栏/侧栏的窗格图标
-     →「恢复会话…」,列出这个窗格的上次会话和同目录最近的会话(store.js 读三家会话库,三家轮着排)。
+     →「恢复会话…」,列出这个窗格的上次会话和同目录最近的会话(store.js 读六家会话库,轮着排)。
+     mod 里 `terminals()` 的形状和 `hc get --json` 不一样:上报是 `report: { app, state }`、`status` 是
+     字符串;写判断逻辑时两种都要认(单测里两种形状各放一份)。
      改这个 mod 的代码后**常驻副本不会热重载**(弹层副本是新的),要 `app.restart` 才生效。
      几个踩过的坑:cx.timer 回调里起的任务在回调返回后就被收走,所以常驻循环用 init 里的
      `cx.spawn`;终端重建途中 `pid` 是空的;`hc send` 失败时退出码也可能是 0,要看 stdout

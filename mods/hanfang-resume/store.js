@@ -3,7 +3,7 @@
 // 而且会话文件动辄几 MB,只要开头一小段。run 是一个执行命令的函数
 // ({ code, stdout, stderr }),所以这部分能在 node 里对着真实目录测。
 
-import { claudeSlug, claudeTitle, codexMeta, codexTitle } from "./sessions.js";
+import { claudeSlug, claudeTitle, codexMeta, codexTitle, dshTitle, messageTitle, padSlug } from "./sessions.js";
 
 const HEAD = 64 * 1024;
 const DAYS = 45;
@@ -11,6 +11,21 @@ const ROLLOUT = /-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})
 const META_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // 家目录、目录这些外部路径只当数据用(单引号转义),不拼进语句的逻辑里。
 const q = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
+const SESSION_UUID = /_?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/;
+
+// 一个目录下按修改时间从新到旧的文件:每项 { path, at }。pattern 里用 "$1" 代目录,
+// 比如 '"$1"/*.jsonl':目录要单引号转义,通配式得留在外面。
+async function newest(dir, pattern, n, run) {
+  const script = `for f in ${pattern}; do [ -f "$f" ] || continue; m=$(stat -f %m "$f" 2>/dev/null || stat -c %Y "$f") || continue; printf "%s\\t%s\\n" "$m" "$f"; done | sort -rn | head -n ${n}`;
+  const r = await run("sh", ["-c", script, "hanfang-resume", String(dir)], { timeout: 15000 });
+  return (r.stdout ?? "")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const tab = line.indexOf("\t");
+      return { path: line.slice(tab + 1), at: Number(line.slice(0, tab)) * 1000 };
+    });
+}
 
 export async function claude(home, cwd, limit, run) {
   const dir = `${home}/.claude/projects/${claudeSlug(cwd)}`;
@@ -92,6 +107,41 @@ export async function hermes(home, cwd, limit, run) {
     .filter((s) => s.count > 0 && /^[A-Za-z0-9_-]{8,160}$/.test(s.id));
 }
 
+// pi 和 omp 是同一种存法:<家目录>/.<agent>/agent/sessions/<目录名>/<时间>_<会话 id>.jsonl。
+export async function dirStore(agent, home, cwd, limit, run) {
+  const out = [];
+  for (const f of await newest(`${home}/.${agent}/agent/sessions/${padSlug(cwd)}`, '"$1"/*.jsonl', limit + 5, run)) {
+    const id = SESSION_UUID.exec(f.path)?.[1];
+    if (!id) continue; // 点开头的临时文件、锁文件
+    const h = await run("head", ["-c", String(HEAD), f.path], { timeout: 8000 });
+    out.push({ agent, id, title: messageTitle(h.stdout) || "（空会话）", at: f.at });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// dsh-tui:<家目录>/.dsh/sessions/<目录名>/<会话 id>/session.v4.jsonl.zstd。要靠 zstd 解压
+// 才看得到标题;没有 zstd 就只列 id。
+export async function dsh(home, cwd, limit, run) {
+  const out = [];
+  for (const f of await newest(`${home}/.dsh/sessions/${padSlug(cwd)}`, '"$1"/*/session.v4.jsonl.zstd', limit + 5, run)) {
+    const id = f.path.split("/").at(-2) ?? "";
+    if (!META_UUID.test(id)) continue;
+    const h = await run("sh", ["-c", 'command -v zstd >/dev/null 2>&1 || exit 0; zstd -dc "$1" 2>/dev/null | head -c $2', "hanfang-resume", f.path, String(HEAD)], { timeout: 8000 });
+    out.push({ agent: "dsh", id, title: dshTitle(h.stdout) || `DSH 会话 ${id.slice(0, 8)}`, at: f.at });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// 这个目录下最新的一个 dsh 会话的 id(没有就 null)。dsh-tui 不上报恢复命令也没有 hook,
+// 只能这样认:仅当这个目录下只有一个 dsh-tui 终端时才敢用(见 main.js 的 tick)。
+export async function dshLatest(home, cwd, run) {
+  const f = (await newest(`${home}/.dsh/sessions/${padSlug(cwd)}`, '"$1"/*/session.v4.jsonl.zstd', 1, run))[0];
+  const id = f?.path.split("/").at(-2) ?? "";
+  return META_UUID.test(id) ? id : null;
+}
+
 // 轮着取:每个 agent 先各出最新的一个,再出第二新的……。直接按时间排的话,
 // 用得最多的那个 agent 会把别的全挤掉(一个目录下几十个 hermes 会话时看不到 claude)。
 export function interleave(groups, limit) {
@@ -109,10 +159,17 @@ export function interleave(groups, limit) {
   return out.slice(0, limit);
 }
 
-// 一个目录下最近的会话,三个 agent 轮着来。
+// 一个目录下最近的会话,六个 agent 轮着来。
 export async function list(home, cwd, limit, run) {
   if (!cwd) return [];
-  const groups = await Promise.all([claude(home, cwd, limit, run), codex(home, cwd, limit, run), hermes(home, cwd, limit, run)]);
+  const groups = await Promise.all([
+    claude(home, cwd, limit, run),
+    codex(home, cwd, limit, run),
+    hermes(home, cwd, limit, run),
+    dirStore("pi", home, cwd, limit, run),
+    dirStore("omp", home, cwd, limit, run),
+    dsh(home, cwd, limit, run),
+  ]);
   return interleave(groups, limit);
 }
 

@@ -64,12 +64,20 @@ branch-*/herdr-nvim*)保持拷贝并自动跑 zh-mods-patch 字典汉化;最后�
 详见 `mods/hanfang-move/move.js`(纯逻辑,有单测)和 `io.js`。
 
 会话恢复(`mods/hanfang-resume`):hc core 重启丢了 holder、holder 崩溃或机器重启之后,终端会被重建成
-一个空 shell,里面 agent 的会话就断了。现在:① agent 开始会话时把会话 id 打到终端标签上;② 终端被重建后
-自动把 `claude --resume <id>` 敲回去(你自己退出 agent 不会触发);③ 在**标签栏或侧栏的窗格图标上右键**
-→「恢复会话…」,列出这个窗格的上次会话和同目录最近的 Claude / Codex / Hermes 会话,回车恢复。
-①需要装 Claude 的 hook(可选,只支持本机):`resume-hooks/install.sh`,往 `~/.claude/settings.json`
-追加一条 SessionStart;装之前跑的会话不会被记住。Hermes 不用装:它在 hc 新建的终端里会自己上报恢复
-命令,core 原生就能恢复(2026-12 之前建的老终端除外)。Codex 目前只能右键手动恢复。
+一个空 shell,里面 agent 的会话就断了。现在:① 记住每个终端上次的会话;② 终端被重建后自动把恢复命令
+敲回去(你自己退出 agent 不会触发);③ 在**标签栏或侧边的窗格图标上右键**→「恢复会话…」,列出这个窗格的
+上次会话和同目录最近的 Claude / Codex / Hermes / pi / omp / dsh 会话,回车恢复。
+
+| agent | 怎么记住 | 丢了之后 |
+|---|---|---|
+| Claude Code | hook(`resume-hooks/install.sh`) | 自动恢复 |
+| Codex | hook(同上,第一次开 Codex 时要确认一次「Trust all and continue」) | 自动恢复 |
+| Hermes、pi | 不用装:自己上报恢复命令,core 原生恢复 | 自动恢复(要在 hc 新建且带 keep 的终端里;pi 得发过一条消息) |
+| dsh-tui | 不用装:mod 按「同目录最新的会话」猜 | 同目录只有一个 dsh-tui 终端时自动恢复 |
+| omp | 不用装,但它上报的命令不带会话 id | 只能右键手动恢复 |
+
+①里的 hook 是可选的,只支持本机,往 `~/.claude/settings.json` 和 `~/.codex/hooks.json` 各追加一条
+SessionStart;装之前跑的会话不会被记住。
 详见 `resume-hooks/README.md`;判断逻辑在 `mods/hanfang-resume/core.js`(纯逻辑,有单测)。
 
 标签上的图标(`mods/hanfang-tabs`)每个窗格一个,画法同侧栏:agent 的图标跟状态着色,运行中慢闪烁;

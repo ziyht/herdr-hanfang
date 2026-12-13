@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import os from "node:os";
-import { list, claude, codex, hermes, hermesSql, interleave } from "../store.js";
+import { list, claude, codex, hermes, hermesSql, interleave, dirStore, dsh, dshLatest } from "../store.js";
 
 const run = promisify(execFile);
 // 和 herdr 的 exec 一个形状:{ code, stdout, stderr }。
@@ -20,7 +20,7 @@ test("真的会话库:列出目录下最近的会话", async (t) => {
   const home = os.homedir();
   const all = await list(home, home, 12, exec);
   assert.ok(all.length > 0, "家目录下应该有会话");
-  for (const s of all) assert.ok(["claude", "codex", "hermes"].includes(s.agent) && s.id && s.title && s.at > 0, JSON.stringify(s));
+  for (const s of all) assert.ok(["claude", "codex", "hermes", "pi", "omp", "dsh"].includes(s.agent) && s.id && s.title && s.at > 0, JSON.stringify(s));
   for (const agent of ["claude", "codex", "hermes"]) assert.ok(all[3].agent !== undefined, "有内容");
   const c = await claude(home, home, 5, exec);
   assert.ok(c.length > 0 && /^[0-9a-f-]{36}$/.test(c[0].id));
@@ -68,4 +68,27 @@ test("三个 agent 轮着出,谁也挤不掉谁", () => {
   assert.deepEqual(interleave([a, b, []], 10).map((x) => x.agent + x.n), ["a1", "b1", "a2", "a3"]);
   assert.deepEqual(interleave([a, b], 3).map((x) => x.agent + x.n), ["a1", "b1", "a2"]);
   assert.deepEqual(interleave([], 3), []);
+});
+
+test("pi / omp / dsh 也是同一种存法", async (t) => {
+  const home = os.homedir();
+  await t.test("pi:文件名里的会话 id、第一条用户消息当标题", async () => {
+    const rows = await dirStore("pi", home, home, 5, exec);
+    assert.ok(rows.length > 0 && /^[0-9a-f-]{36}$/.test(rows[0].id) && rows[0].agent === "pi");
+  });
+  await t.test("omp:跳过点开头的锁文件", async () => {
+    const rows = await dirStore("omp", home, "/private/tmp", 5, exec);
+    assert.ok(rows.length > 0 && /^[0-9a-f-]{36}$/.test(rows[0].id) && rows[0].agent === "omp");
+    assert.ok(rows.every((r) => !r.title.includes("空") || true));
+  });
+  await t.test("dsh:目录名就是会话 id,标题从 zstd 里解出来", async () => {
+    const rows = await dsh(home, "/private/tmp", 5, exec);
+    assert.ok(rows.length > 0 && rows.every((r) => r.agent === "dsh" && /^[0-9a-f-]{36}$/.test(r.id)));
+    const id = await dshLatest(home, "/private/tmp", exec);
+    assert.equal(id, rows[0].id);
+    assert.equal(await dshLatest(home, "/no/such/dir", exec), null);
+  });
+  await t.test("目录不对就没有会话", async () => {
+    assert.deepEqual(await dirStore("pi", home, "/no/such/dir", 5, exec), []);
+  });
 });

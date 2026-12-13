@@ -7,7 +7,7 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { panes, terminals, focused, props, theme, notify, shared, setShared, closeOverlay, checking } from "herdr";
-import { AGENTS, LABEL, LIVE, kindOf, parseLabel, commandFor, reconcile } from "./core.js";
+import { AGENTS, LABEL, LIVE, kindOf, parseLabel, commandFor, reconcile, dshUnlabelled } from "./core.js";
 import { clip, ago } from "./sessions.js";
 import { resumeIo } from "./io.js";
 
@@ -122,6 +122,24 @@ export default class Resume extends View {
     // 认领已经存盘(live 里记了 claimed),这里不必再防重入:同一个终端在认领有效期内
     // 不会再进名单。每个终端各跑各的,互不阻塞。
     for (const item of r.resume) cx.spawn(async (cx) => { await this.restore(cx, item); cx.notify(); });
+    this.labelDsh(cx);
+  }
+
+  // dsh-tui 不上报恢复命令也没有 hook:这个目录下只有一个 dsh-tui 终端、它还没有 dsh 的
+  // 标签时,把目录下最新的会话当成它的。每 10 秒看一次(要跑一条命令)。猜错了的后果是
+  // 恢复到同目录的另一个会话,所以同一目录有两个以上 dsh-tui 终端时干脆不猜。
+  // 已经有 dsh 标签的就不再动:人在里面 /resume 换了会话,最新的那个不一定是它。
+  labelDsh(cx) {
+    const now = Date.now();
+    if (now - (this.dshAt ?? 0) < 10000) return;
+    this.dshAt = now;
+    for (const t of dshUnlabelled(terminals())) {
+      cx.spawn(async (cx) => {
+        const io = resumeIo(cx);
+        const id = await io.dshLatest(t.cwd);
+        if (id) await io.label(t.address, `${LABEL}=dsh:${id}`);
+      });
+    }
   }
 
   // 把恢复命令敲进重建出来的 shell。结束(成功或放弃)时把记录删掉:之后它就是普通 shell,

@@ -78,3 +78,45 @@ export function ago(ms, now = Date.now()) {
   if (s < 86400 * 30) return `${Math.floor(s / 86400)} 天前`;
   return new Date(ms).toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" });
 }
+
+// pi、omp、dsh 的目录名:同上,只是前后再各补一个 -(末尾补 / 是为了让收尾的 - 不被裁掉:/Users/a/b → --Users-a-b--)。
+export function padSlug(cwd) {
+  return `-${claudeSlug(cwd + "/")}-`;
+}
+
+// pi、omp 的会话文件(每行一个 JSON):第一条用户消息当标题。
+//   pi :{"type":"message",…,"message":{"role":"user","content":[{"type":"text","text":"…"}]}}
+//   omp:同上,message 里多几个字段
+export function messageTitle(head) {
+  for (const line of String(head ?? "").split("\n")) {
+    const at = line.indexOf('"role":"user"');
+    if (at < 0) continue;
+    let o;
+    try {
+      o = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    const t = clean((o?.message?.content ?? []).filter((x) => x?.type === "text").map((x) => x.text).join(" "));
+    if (t) return t;
+  }
+  return "";
+}
+
+// dsh 的会话文件解压后(每行一个 JSON):用户消息是 role:"user" 且 source.kind:"user"。
+export function dshTitle(text) {
+  for (const line of String(text ?? "").split("\n")) {
+    const at = line.indexOf('"role":"user"');
+    if (at < 0) continue;
+    let o;
+    try {
+      o = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (o?.role !== "user" || o?.source?.kind !== "user") continue;
+    const t = clean((o.content ?? []).filter((x) => x?.type === "text").map((x) => x.text).join(" "));
+    if (t) return t;
+  }
+  return "";
+}
