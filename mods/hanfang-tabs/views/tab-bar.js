@@ -5,6 +5,7 @@ import { spaces, panes, run, openOverlay, theme, window, layout, settings } from
 import { find } from "../actions/engine.js";
 import { TEXT, Icon, IconButton, DropLine } from "./ui.js";
 import { paneIconMethods } from "./pane-icons.js";
+import { tabLabel } from "../title.js";
 
 const CHAR_WIDTH = 8; // Roughly, to size the drag preview.
 const TAB_HEIGHT = 29;
@@ -34,6 +35,8 @@ export const tabBarMethods = {
 
   tabItem(tab, space, ps, t) {
     const drag = this.tabDrag;
+    // 没起名的标签显示里面 agent 的会话标题,拿不到就是序号(规则见 ../title.js)。
+    const label = tabLabel(tab, ps);
     return h_flex()
       .id(`tab-${tab.id}`)
       .relative()
@@ -68,8 +71,8 @@ export const tabBarMethods = {
         div()
           .max_w(this.settings.tabs.max_width)
           .truncate()
-          .tooltip(tab.name)
-          .child(tab.zoomed ? `${tab.name} Z` : tab.name),
+          .tooltip(label)
+          .child(tab.zoomed ? `${label} Z` : label),
       )
       .when(["blocked", "done"].includes(tab.status), (el) =>
         el.child(div().size(6).rounded(3).bg(t[tab.status])),

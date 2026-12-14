@@ -36,6 +36,7 @@ import { findNode } from "./find-node.js";
 import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption } from "./ui.js";
 import { effectiveTags, loadTags, loadFilter, matches } from "../tags.js";
 import { TagRow } from "./tag-ui.js";
+import { tabLabel, leadPane, usableTitle, cleanTitle } from "../title.js";
 
 // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
 const narrow = () => (findNode(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
@@ -52,24 +53,10 @@ function toggleSidebar() {
   });
 }
 
-const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
+// 一行叫什么:和标签栏同一套规则(title.js)。Herdr 给没起名的标签的名字就是序号,
+// 所以没起名时改用里面 agent 的会话标题,拿不到可用的才显示序号。
+const title = tabLabel;
 
-function lead(tab, all = panes()) {
-  const mine = all.filter((p) => p.tab === tab.id && p.terminal);
-  return mine.find((p) => p.program?.agent) ?? mine.find((p) => p.focused) ?? mine[0];
-}
-
-function title(tab, l) {
-  const prog = l?.program?.name;
-  const live = clean(l?.title);
-  const telling =
-    live &&
-    live !== prog &&
-    !/^[~/]|^[A-Za-z]:\\/.test(live) &&
-    !live.includes("@") &&
-    live.toLowerCase() !== l?.program?.key;
-  return tab.name === prog && telling ? live : tab.name;
-}
 const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
 // A sub-agent without a pane isn't in agents(): its raw word, error counting as
 // blocked. It's never done: it reports to its parent, and the parent's done is the news.
@@ -141,7 +128,12 @@ function agentLabel() {
   const tabs = spaces().flatMap((s) => s.tabs);
   return (a) => {
     const tab = tabs.find((candidate) => candidate.id === a.tab);
-    return tab ? title(tab, lead(tab)) : a.title || a.program?.name || "";
+    // 找不到所在标签时(比如别的机器上的 agent),直接看 agent 自己报的终端标题。
+    return tab
+      ? title(tab, panes())
+      : usableTitle(a.title, a.program, [a.pane && panes().find((p) => p.pane === a.pane)?.terminal])
+        ? cleanTitle(a.title)
+        : a.program?.name || "";
   };
 }
 
@@ -702,7 +694,7 @@ export class Agents {
 
   // A tab with no agent, under its space in the lists view: its program and its name.
   tabRow(w, tab, lit, t) {
-    const l = lead(tab);
+    const l = leadPane(tab);
     // The tab's title, as Herdr's tab bar shows it.
     const name = tab.name;
     const prog = l?.program?.name;
@@ -759,8 +751,9 @@ export class Agents {
   agentName(a, view, t) {
     const label = view.label(a);
     const namesSpace = !view.nested;
-    // A row is its tab's title, as Herdr's tab bar shows it; the icon says which agent.
-    const name = a.tab_name || label;
+    // 一行是它所在标签的名字,和标签栏显示的一样;图标说明是哪个 agent。
+    // 不能先用 a.tab_name:没起名的标签它就是序号。
+    const name = label;
     const prog = a.program?.name;
     const idle = a.status === "idle" && !a.focused;
     return h_flex()

@@ -6,6 +6,7 @@ import { v_flex, h_flex } from "gpui-base";
 import { spaces, machines, panes, agents, terminals, run, openOverlay, closeOverlay, theme, settings, shared, setShared, hc, readTextFile, home, exec, playSound } from "herdr";
 import { PRStatusObserver, prPlaceKey, prAppearance } from "../git/pr-status.js";
 import { effectiveTags, loadTags, loadFilter, saveFilter, matches, matchesUnder, pruneOrphans, saveTags } from "../tags.js";
+import { usableTitle, cleanTitle } from "../title.js";
 import { TagChip, TagRow, openTagPicker } from "./tag-ui.js";
 import { NotesButton } from "./machine-notes.js";
 import { openMachineCard } from "./machine-card.js";
@@ -721,8 +722,8 @@ export default class Rail extends View {
     // 与 hanfang-tip 显示字号一致(弹层收 1.5,行高按它算)。
     const size = Math.max(9, (s.ui_font_size ?? 12.5) - 1.5);
     const list = all ?? [p];
-    // 名称回退链:重命名过的标签页名 > 终端名(hc)> 程序设置的标题 > 程序名;
-    // 拆分标签页(同名多行)拼上各自的标题以示区分。
+    // 名称回退链:重命名过的标签页名 > agent 的会话标题(title.js 的判断,和标签栏、
+    // Agents 列表同一套)> Herdr 给的序号;拆分标签页(多行)拼上各自的会话标题以示区分。
     const terms = new Map(terminals().map((x) => [x.address, x.name ?? null]));
     const lines = list.map((q) => {
       const program = q.program ?? {};
@@ -730,7 +731,12 @@ export default class Rail extends View {
       const tab = space?.tabs?.find((tb) => tb.id === q.tab) ?? {};
       const siblings = list.filter((x) => x.tab === q.tab).length;
       const base = terms.get(q.terminal) || q.title || program.name || "终端";
-      const name = tab.name ? (siblings > 1 ? `${tab.name} · ${base}` : tab.name) : base;
+      // 没起名的标签 tab.name 就是序号,所以先看有没有可用的会话标题。
+      const session = usableTitle(q.title, program, [q.terminal]) ? cleanTitle(q.title) : null;
+      const named = tab.named ? tab.name : null;
+      const name = named
+        ? (siblings > 1 && session ? `${named} · ${session}` : named)
+        : (session || tab.name || base);
       const { pct, tokens } = this.ctxPct(q);
       return {
         key: q.pane,

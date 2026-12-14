@@ -43,6 +43,14 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
      终端回落 shell 后保留上次程序的图标(灰调);标签栏自己记在 localStorage `tabs.lastProg`,
      拿不到时读共享状态 `hanfang.lastProg`——那是 hanfang-sidebar 的 rail.js 存/公布自己的记忆
      (`rail.lastProg`)时顺手发布的,两边模块启动先后不定,所以要现取、不要在 init 里拷贝。
+     标签的名字在 title.js(`tabLabel(tab, panes())`,单测 test/title.test.js):起过名的标签
+     (`tab.named`)照旧;没起名的优先显示里面主窗格的终端标题——agent 会把会话标题写在那里,
+     先挑跑着 agent 的窗格——路径、user@host、agent 自己的默认名字(pi 的「π - 用户名」、
+     「Claude Code」)不算;拿不到可用的就还是 Herdr 给的序号。只改显示,不调 tab.rename。
+     侧栏 Agents 列表(`hanfang-sidebar/views/agents.js`)用同一套规则,纯逻辑拷贝在
+     `hanfang-sidebar/title.js`(mod 之间不互相 import),改一边要改另一边。一行不能先用
+     `AgentInfo.tab_name`:没起名的标签它就是序号。悬停空间行里的终端图标弹出的清单
+     (`views/rail.js` 的 openTip,hanfang-tip 弹层)也按这条链:起过的标签名 > 会话标题 > 序号。
      普通终端的命令结束状态:shell 钩子 `shell-status/hanfang-shell-status.zsh` 用 `hc label`
      往终端上打 `hanfang.cmd=<run|ok|fail>:<毫秒时间戳>`,标签栏读 `terminals()[i].labels`;
      「开始」前台写(保证顺序,约 20ms)、「结束」后台写;读的一方只认时间戳更新的。
