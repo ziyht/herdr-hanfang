@@ -5,10 +5,25 @@ import { div, svg, image, View } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, machines, panes, agents, terminals, run, openOverlay, closeOverlay, theme, settings, shared, setShared, hc, readTextFile, home, exec, playSound } from "herdr";
 import { PRStatusObserver, prPlaceKey, prAppearance } from "../git/pr-status.js";
-import { effectiveTags, loadTags, loadFilter, saveFilter, matches, pruneOrphans, saveTags } from "../tags.js";
-import { TagChip, TagRow, openTagEditor, openTagPicker } from "./tag-ui.js";
+import { effectiveTags, loadTags, loadFilter, saveFilter, matches, matchesUnder, pruneOrphans, saveTags } from "../tags.js";
+import { TagChip, TagRow, openTagPicker } from "./tag-ui.js";
+import { NotesButton } from "./machine-notes.js";
+import { openMachineCard } from "./machine-card.js";
+import { RECONN, FOLD_STORE, reconnect, loadFolded, saveFolded, toggleFolded } from "../machinecard.js";
+import { notesOf, noteLines, loadNotes } from "../notes.js";
+import { fitTags } from "../tagfit.js";
 
 const TEXT = { caption: 11, label: 12.8 };
+
+// 行里留给标签的宽度 = 轨道主体的宽度 - 行里其它列 - 行名至少保住的宽度。
+// 侧栏里的行按 mx(8) 缩进,列间距 6。其它列都是定宽的图标和按钮;估算宽度见 tagfit.js。
+const NAME_MIN = 56; // 行名至少这么宽(约 7 个英文字符),再窄就让标签折成「+N」
+const TAG_FIXED = {
+  // 三角 12 + 机器图标 13 + 备注 16 + 「+」14 + 连接圆点 8 + 内边距 10 + 外边距 16 + 6 段间距
+  machine: 12 + 13 + 16 + 14 + 8 + 10 + 16 + 36,
+  // 头像 16 + 状态符号 12 + 内边距 12 + 外边距 16 + 4 段间距
+  space: 16 + 12 + 12 + 16 + 24,
+};
 
 // 与其它画空间头像的 mod 相同的每色一强色表。
 const AVATAR_COLORS = {
@@ -20,8 +35,7 @@ const AVATAR_COLORS = {
   ansi1: "#d9649a",
 };
 
-// 断连机器的重连状态(模块级;热重载即重置,无持久化需求)。
-const RECONN = {};
+// 断连机器的重连状态(RECONN)在 machinecard.js:和右键弹出的机器卡片共用一份。
 
 // 状态 → 主题色(沿用应用的色彩机制:t.working/blocked/done/idle/unknown)。
 function tone(t, status) {
@@ -112,8 +126,15 @@ function dropLine(t, atTop) {
 
 export default class Rail extends View {
   init(_props, cx) {
-    // 机器折叠(参照 orca 的机器分隔:点机器头折叠整组,localStorage 持久)。
-    this.foldedMachines = new Set(JSON.parse(localStorage.getItem("rail.machines.folded") ?? "[]"));
+    // 机器折叠(参照 orca 的机器分隔:点机器头折叠整组)。存在 shared 里,机器卡片也能改;
+    // 第一次升级时把以前存在 localStorage 的折叠状态搬过来,升级前折叠着的不丢。
+    const io = { shared, setShared };
+    if (shared(FOLD_STORE) == null) {
+      let legacy = [];
+      try { legacy = JSON.parse(localStorage.getItem("rail.machines.folded") ?? "[]"); } catch { /* 坏值当没折叠 */ }
+      if (Array.isArray(legacy) && legacy.length) saveFolded(io, new Set(legacy));
+    }
+    this.foldedMachines = loadFolded(io);
     // 图标记忆:终端上一个非 shell 程序的图标(命令结束回落 shell 后继续显示,
     // 直到执行下一条命令)。持久化,重开窗口/重启后仍保留。
     this.lastProg = JSON.parse(localStorage.getItem("rail.lastProg") ?? "{}");
@@ -122,6 +143,7 @@ export default class Rail extends View {
     this.updateColors(spaces());
     this.tags = loadTags({ shared, setShared });
     this.filter = loadFilter({ shared, setShared });
+    this.width = 0; // 轨道主体的宽度,由 render 里 rail-body 的 on_size_change 量到
     cx.timer.every(1000, (cx) => {
       this.updateColors(spaces());
       this.pruneTags();
@@ -180,6 +202,18 @@ export default class Rail extends View {
   ownTags(kind, key) {
     this.tags = loadTags({ shared, setShared });
     return (this.tags?.[kind]?.[key] ?? []).map((value) => ({ value, label: value, kind: "user" }));
+  }
+
+  // 这一行能画几个用户标签。宽度还没量到时(第一次布局之前)沿用原来的 2 个。
+  tagMax(tags, kind) {
+    if (!this.width) return 2;
+    return fitTags(tags, this.width - (TAG_FIXED[kind] ?? 0) - NAME_MIN);
+  }
+
+  // 行里的用户标签。点一个就切换筛选里有没有它:筛选是 AND,所以连着点几个标签会逐步缩小,
+  // 再点一下已在筛选里的标签就把它移出。已选的标签同时显示在上方工具条里。
+  tagRow(tags, t, kind) {
+    return TagRow(tags, t, { max: this.tagMax(tags, kind), onClick: (tag, cx) => this.toggleFilter(tag.value, cx) });
   }
 
   // 某一级的有效标签(含继承)。kind: "machine" | "space" | "term"
@@ -287,9 +321,15 @@ export default class Rail extends View {
     return matches(this.tagsOf("space", s.id), this.filter);
   }
 
-  // 一个终端在当前筛选下是否显示。
-  termMatches(p) {
-    return matches(this.tagsOf("term", p.terminal), this.filter);
+  // 一个终端在当前筛选下是否显示。上层空间的标签已经满足的筛选值不用终端重复满足
+  // (见 tags.js 的 matchesUnder):按机器或空间的标签筛选时终端照常显示,
+  // 筛选带终端才有的标签时才只留命中的终端。
+  termMatches(s, p) {
+    const ctx = this.tagCtx();
+    const store = loadTags({ shared, setShared });
+    const own = effectiveTags(store, "term", p.terminal, ctx);
+    const upper = effectiveTags(store, "space", s.id, ctx);
+    return matchesUnder(upper, own, this.filter);
   }
 
   // 空间行右端的 PR 徽标:状态图标着状态色,悬停出标题,点击开浏览器。
@@ -560,11 +600,8 @@ export default class Rail extends View {
           .text_color(s.active ? t.foreground : t.muted)
           .child(s.name),
       )
-      // 空间只显示自己打的用户标签(不显示从机器继承的,否则层层堆叠很乱)。
-      .when(this.filter.length === 0, (el) => {
-        const tags = this.ownTags("space", s.id);
-        return tags.length ? el.child(TagRow(tags, t, { max: 2 })) : el;
-      })
+      // 空间只显示自己打的用户标签(不显示从机器继承的,否则层层堆叠很乱)。筛选中也照常显示。
+      .when(this.ownTags("space", s.id).length > 0, (el) => el.child(this.tagRow(this.ownTags("space", s.id), t, "space")))
       .child(
         div()
           .flex_none()
@@ -828,9 +865,10 @@ export default class Rail extends View {
 
   chips(s, t, i) {
     // 按标签页分组:一个 tab 内的多个窗格(拆分)框进同一个背景框,表示是一起的。
-    // 有标签筛选时,只画命中的终端(空间本身仍显示,保持层级不跳)。
+    // 有标签筛选时,只画命中的终端(空间已满足的筛选条件对终端放行,见 termMatches;
+    // 空间本身仍显示,保持层级不跳)。
     const groups = (s.tabs ?? [])
-      .map((tab) => panes().filter((p) => p.tab === tab.id && p.terminal && (this.filter.length === 0 || this.termMatches(p))))
+      .map((tab) => panes().filter((p) => p.tab === tab.id && p.terminal && (this.filter.length === 0 || this.termMatches(s, p))))
       .filter((ps) => ps.length > 0);
     const all = groups.flat();
     const part = (ps, i) => {
@@ -872,7 +910,7 @@ export default class Rail extends View {
   }
 
   // 机器分组头(参照 orca 的分隔方式):机器之间一条 1px 规则线(首台无),
-  // 栏本身是 26px 悬停圆角条——chevron 折叠整机(localStorage 持久)、monitor/server
+  // 栏本身是 26px 悬停圆角条——chevron 折叠整机(shared 持久,见 machinecard.js)、monitor/server
   // 图标、semibold 前景色名称、右端 6px 连接圆点(绿=连通/灰=断)。space 之间不再画线
   // (分隔靠机器段与行悬停,orca 同样做法)。
   // 断连(layout="unavailable")时灰显 + 「重连」小按钮;机器注册了就永远显示,
@@ -882,6 +920,9 @@ export default class Rail extends View {
     const st = dead ? RECONN[m] : null;
     const key = isLocal ? "__local__" : m;
     const folded = this.foldedMachines.has(key);
+    // 备注每次渲染现读:弹层里改完,关掉就是新的。
+    const lines = noteLines(notesOf(loadNotes({ shared, setShared }), key));
+    const notesUi = { has: lines.length > 0, lines: lines };
     const bar = h_flex()
       .id(`rail-machine-${isLocal ? "local" : m}`)
       .h(26)
@@ -897,12 +938,13 @@ export default class Rail extends View {
       .hover((s) => s.bg(t.hover))
       .when(this.pressed === null, (el) => el.tooltip(dead ? (st?.error ? `${m} 无法连接:${st.error}` : `${m} 无法连接`) : folded ? "展开分组" : "折叠分组"))
       .on_mouse_down("right", (_e, cx) => {
+        // 右键:这张机器的卡片(连接状态、标签、备注 + 折叠/编辑/重连等操作)。
         cx.stop_propagation();
-        openTagEditor("machine", key, isLocal ? "本机" : m);
+        openMachineCard(key, m, { dead });
       })
       .on_click((_e, cx) => {
-        if (!this.foldedMachines.delete(key)) this.foldedMachines.add(key);
-        localStorage.setItem("rail.machines.folded", JSON.stringify([...this.foldedMachines]));
+        this.foldedMachines = toggleFolded(this.foldedMachines, key);
+        saveFolded({ shared, setShared }, this.foldedMachines);
         cx.notify();
       })
       .child(svg(`mods/hanfang-sidebar/icons/chevron-${folded ? "right" : "down"}.svg`).size(12).flex_none().text_color(t.dim))
@@ -923,10 +965,8 @@ export default class Rail extends View {
           .child(isLocal ? "本机" : m),
       )
       // 机器只显示自己打的用户标签:自动标签和行名重复、继承的更会层层堆叠,都不画。
-      .when(this.filter.length === 0, (el) => {
-        const tags = this.ownTags("machine", key);
-        return tags.length ? el.child(TagRow(tags, t, { max: 2 })) : el;
-      })
+      .when(this.ownTags("machine", key).length > 0, (el) => el.child(this.tagRow(this.ownTags("machine", key), t, "machine")))
+      .child(NotesButton(key, t, notesUi))
       .when(dead, (el) =>
         el.child(
           div()
@@ -947,7 +987,7 @@ export default class Rail extends View {
           div()
             .id(`rail-machine-new-${isLocal ? "local" : m}`)
             .flex_none()
-            .px(4)
+            .px(3)
             .rounded(4)
             .cursor_pointer()
             .text_color(t.dim)
@@ -961,7 +1001,7 @@ export default class Rail extends View {
       .child(
         div()
           .size(6)
-          .mx(2)
+          .mx(1)
           .rounded(3)
           .flex_none()
           .bg(dead ? t.dim : t.ansi2)
@@ -977,24 +1017,8 @@ export default class Rail extends View {
 
   // 立即重连:非破坏性,只触发 hc machine login;成功后 machines()/spaces() 自动重渲染回正常态。
   reconnect(name, cx) {
-    const st = RECONN[name] ??= { busy: false, error: null };
-    if (st.busy) return;
-    st.busy = true;
-    st.error = null;
-    cx.notify();
-    cx.spawn(async (cx) => {
-      try {
-        const r = await hc(["machine", "login", name]);
-        if (r.code !== 0) {
-          let msg;
-          try { msg = JSON.parse(r.stdout || r.stderr).error?.message; } catch {}
-          throw new Error(msg || r.stderr || r.stdout || "连接失败");
-        }
-        st.busy = false;
-      } catch (e) {
-        st.busy = false;
-        st.error = String(e.message ?? e);
-      }
+    cx.spawn(async () => {
+      await reconnect(RECONN, name, { hc });
       cx.notify();
     });
   }
@@ -1070,6 +1094,8 @@ export default class Rail extends View {
     // 弹层里改了筛选要立刻反映:每次渲染从 shared 读一次。
     const live = loadFilter({ shared, setShared });
     if (JSON.stringify(live) !== JSON.stringify(this.filter)) this.filter = live;
+    // 折叠状态同理:机器卡片的「折叠分组」改的是同一份存储,这里每次渲染跟着读。
+    this.foldedMachines = loadFolded({ shared, setShared });
     return v_flex()
       .id("spaces-rail-root")
       .size_full()
@@ -1088,6 +1114,13 @@ export default class Rail extends View {
           .pb(10)
           .overflow_y_scrollbar()
           .mode("always")
+          // 记下主体宽度:行里的标签按它算能放下几个。宽度变了(拖动侧栏)就重画。
+          .on_size_change((size, cx) => {
+            if (size.width > 0 && size.width !== this.width) {
+              this.width = size.width;
+              cx.notify();
+            }
+          })
           .children(this.grouped(spaces(), t)),
       );
   }

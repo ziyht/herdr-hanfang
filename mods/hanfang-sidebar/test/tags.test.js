@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  effectiveTags, matches, parseTagInput, pruneOrphans, setUserTags, allTagNames,
+  effectiveTags, matches, matchesUnder, parseTagInput, pruneOrphans, setUserTags, allTagNames,
 } from "../tags.js";
 
 const io = () => {
@@ -81,6 +81,27 @@ test("matches:多标签 AND,大小写不敏感;空筛选全通过", () => {
   assert.equal(matches(tags, ["PROD", "跑批"]), true);
   assert.equal(matches(tags, ["prod", "不存在"]), false);
   assert.equal(matches(tags, ["Machine:CPU210"]), true); // 自动标签也能筛
+});
+
+test("matchesUnder:空间已满足的筛选值不用终端重复满足;剩下的要终端自己有", () => {
+  // 空间 sp1 的有效标签(含从机器继承的):space:maas、长期、machine:cpu210、prod、客户A
+  const space = effectiveTags(store, "space", "sp1", ctx);
+  // 没打标签的终端:own 只有继承来的之外什么都没有时,也用空数组表示「只有自己的」
+  const plain = [];
+  const batch = [{ value: "跑批", label: "跑批", kind: "user" }];
+  // 按机器 / 空间的标签筛:空间已经满足,下面的终端照常显示
+  assert.equal(matchesUnder(space, plain, ["prod"]), true);
+  assert.equal(matchesUnder(space, plain, ["长期"]), true);
+  assert.equal(matchesUnder(space, plain, ["PROD", "客户a"]), true); // 大小写不敏感
+  // 筛选里有空间没有、终端才有的标签:只留带这个标签的终端
+  assert.equal(matchesUnder(space, plain, ["prod", "跑批"]), false);
+  assert.equal(matchesUnder(space, batch, ["prod", "跑批"]), true);
+  assert.equal(matchesUnder(space, batch, ["跑批"]), true);
+  // 空间自己都不满足的筛选值,终端有也算
+  assert.equal(matchesUnder([], batch, ["跑批"]), true);
+  // 空筛选全通过;上层传 null 也不报错
+  assert.equal(matchesUnder(null, plain, []), true);
+  assert.equal(matchesUnder(null, plain, ["prod"]), false);
 });
 
 test("pruneOrphans:删掉已消失的空间/机器/终端;没变化返回 null", () => {

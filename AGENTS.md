@@ -26,6 +26,16 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
 4. **hanfang- 自制/分叉族** — 我们自己的东西,一律 `hanfang-` 前缀:
    - `hanfang-sidebar` 的轨道视图 views/rail.js(空间行+终端图标横排);侧栏只有一个 mod
    - `hanfang-sidebar` better-sidebar 的分叉(agents 视图增强)
+     机器备注:机器头上的便签图标 → 弹层 `views/machine-notes.js`(每台机器一组「名称:值」),
+     存 shared("hanfang.machine.notes"),key 与机器标签一致(机器名 / 本机 "__local__"),纯逻辑在
+     `notes.js`(不 import herdr,单测 `node --test mods/hanfang-sidebar/test/`)。机器删掉后备注不跟着删。
+     机器卡片:机器头右键 → 弹层 `views/machine-card.js`(连接状态 + 标签 + 备注,底部是折叠/重连/新建空间;
+     「编辑」按钮关掉卡片再打开标签或备注的弹层)。折叠状态(机器卡片里也能改,轨道每次渲染现读 localStorage
+     "rail.machines.folded")和重连状态 RECONN 两边共用,连同卡片的高度估算都放在 `machinecard.js`
+     (不 import herdr,有单测)。
+   - `hanfang-sidebar` 机器头和空间行的用户标签:按行里剩余的宽度决定画几个,放不下的折成「+N」。
+     宽度取轨道主体 `rail-body` 的 `on_size_change`,估算在 `tagfit.js`(不 import herdr,单测在同一目录);
+     点行里的一个标签就切换筛选里有没有它(筛选是 AND;筛选中也照常画行里的标签,可点的标签悬停变色);
    - `hanfang-tip` 悬停信息弹层
    - `hanfang-tabs` 标签栏:复制自社区 better-tabs(munza/herdr-mods 3.0.0),文案直接写成中文;
      原版 better-tabs 仍在仓库里没动。汉坊自己的改动在 views/pane-icons.js:标签里每个窗格一个图标

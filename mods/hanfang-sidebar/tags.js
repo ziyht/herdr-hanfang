@@ -112,6 +112,15 @@ export function matches(tags, filter) {
   return want.every((f) => have.has(f));
 }
 
+// 筛选时一个下层条目(终端)显示不显示:上层(它所在的空间)已经满足的筛选值,不用终端再满足一遍,
+// 终端只需补上空间没有的那些。按机器或空间的标签筛选时,下面的终端照常显示;
+// 筛选里有终端才有的标签时,才只留下带这个标签的终端。
+export function matchesUnder(parentTags, ownTags, filter) {
+  const covered = new Set((parentTags ?? []).map((t) => norm(t.value)));
+  const rest = (filter ?? []).filter((f) => !covered.has(norm(f)));
+  return matches(ownTags ?? [], rest);
+}
+
 // 输入解析:「a, b,c」→ 去重、校验后的 value 数组;非法项静默丢弃。
 export function parseTagInput(text) {
   return [...new Set(

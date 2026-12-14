@@ -38,7 +38,8 @@ export function TagChip(tag, t, { onClick = null, onRemove = null, max = null } 
   const label = tag.label ?? tag.value;
   const c = tagColors(label);
   const base = h_flex()
-    .id(`tag-${tag.kind}-${tag.value}`)
+    // 元素 id:行里的标签带 row- 前缀,免得和工具条里同名的筛选标签重名。
+    .id(tag.row ? `row-tag-${tag.kind}-${tag.value}` : `tag-${tag.kind}-${tag.value}`)
     .flex_none()
     .gap(3)
     .items_center()
@@ -48,7 +49,8 @@ export function TagChip(tag, t, { onClick = null, onRemove = null, max = null } 
     .when(tag.kind === "space", (el) => el.px(6).py(1).rounded_full().border_1().border_color(c.line).text_color(c.fg))
     .when(tag.kind === "user", (el) => el.px(5).py(1).rounded(4).bg(c.bg).text_color(c.fg))
     .text_size(TEXT.chip)
-    .when(Boolean(onClick), (el) => el.cursor_pointer().on_click((_e, cx) => { cx.stop_propagation(); onClick(cx); }))
+    // 可点的标签:手形指针,悬停时底色换成同色系的中间色(轻微变色);点击不冒泡到所在的行。
+    .when(Boolean(onClick), (el) => el.cursor_pointer().hover((st) => st.bg(c.line)).on_click((_e, cx) => { cx.stop_propagation(); onClick(cx); }))
     .child(label);
   if (onRemove)
     base.child(
@@ -65,16 +67,18 @@ export function TagChip(tag, t, { onClick = null, onRemove = null, max = null } 
   return base;
 }
 
-// 一组标签:最多画 max 个,其余折成 +N。点 +N 什么都不做(hover 详情里看全)。
+// 一组标签:最多画 max 个,其余折成 +N。opts.onClick(tag, cx) 时每个标签可点(点 +N 什么都不做,
+// hover 详情里看全)。max 之外的 opts 原样传给每个 TagChip。
 export function TagRow(tags, t, opts = {}) {
   const max = opts.max ?? 3;
   const shown = tags.slice(0, max);
   const rest = tags.length - shown.length;
+  const pick = (tag) => ({ ...opts, row: true, ...(opts.onClick ? { onClick: (cx) => opts.onClick(tag, cx) } : {}) });
   return h_flex()
     .flex_none()
     .gap(3)
     .items_center()
-    .children(shown.map((tag) => TagChip(tag, t, opts)))
+    .children(shown.map((tag) => TagChip(tag, t, pick(tag))))
     .when(rest > 0, (el) => el.child(div().flex_none().text_size(TEXT.chip).text_color(t.dim).child(`+${rest}`)));
 }
 
