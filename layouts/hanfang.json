@@ -28,11 +28,11 @@
             {
               "id": "sidebar",
               "type": "block",
-              "size": {
-                "weight": 1
-              },
               "content": {
                 "mod": "hanfang-sidebar"
+              },
+              "size": {
+                "weight": 1
               }
             }
           ]
@@ -121,18 +121,6 @@
                     "stack": "panel-body",
                     "target": "linear-issues"
                   }
-                },
-                {
-                  "id": "browser",
-                  "label": "浏览",
-                  "icon": "mods/better-changes/icons/tree.svg",
-                  "group": "panels",
-                  "action": {
-                    "type": "panel",
-                    "container": "panel",
-                    "stack": "panel-body",
-                    "target": "browser"
-                  }
                 }
               ]
             }
@@ -192,23 +180,14 @@
                       "id": "files",
                       "type": "block",
                       "content": {
-                        "mod": "herdr-nvim",
-                        "props": {
-                          "replaces": {
-                            "mod": "files-zh"
-                          },
-                          "panel_width_was": {
-                            "px": 368
-                          },
-                          "panel_width": 300
-                        }
+                        "mod": "file-explorer"
                       }
                     },
                     {
                       "id": "changes",
                       "type": "block",
                       "content": {
-                        "mod": "better-changes"
+                        "mod": "git-panel"
                       }
                     },
                     {
@@ -223,13 +202,6 @@
                       "type": "block",
                       "content": {
                         "mod": "branch-issue"
-                      }
-                    },
-                    {
-                      "id": "browser",
-                      "type": "block",
-                      "content": {
-                        "mod": "hanfang-files"
                       }
                     }
                   ],
@@ -280,27 +252,16 @@
     "width": 1,
     "color": "border"
   },
+  "floating": [],
   "titlebar": "none",
   "traffic_lights": [
     12,
     16
   ],
-  "toast": "toast-zh",
   "terminal_menu": "menu-zh",
-  "floating": [
-    {
-      "id": "herdr-nvim-sync",
-      "content": {
-        "mod": "herdr-nvim",
-        "props": {
-          "role": "sync"
-        }
-      },
-      "edge": "bottom",
-      "align": "end"
-    }
-  ],
   "link_handlers": [
+    "editor-links",
     "hanfang-links"
-  ]
+  ],
+  "toast": "toast-zh"
 }

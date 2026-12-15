@@ -37,7 +37,21 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
      宽度取轨道主体 `rail-body` 的 `on_size_change`,估算在 `tagfit.js`(不 import herdr,单测在同一目录);
      点行里的一个标签就切换筛选里有没有它(筛选是 AND;筛选中也照常画行里的标签,可点的标签悬停变色);
    - `hanfang-tip` 悬停信息弹层
-   - `hanfang-files` 浏览面板(better-files 的分叉,2026-12-15 起带文件操作)。纯规则和 shell 脚本在
+   - `file-explorer`(顶栏「文件」面板)/ `file-editor`(编辑器,面板里点文件后在同一个标签页里打开)/
+     `editor-links`(⌘ 点击终端里的路径):三个一起复制自 stefanoginella/herdr-powertools 主干
+     `0c7c7c7`(2026-12-15),界面文字直接写成了中文,做法同 hanfang-tabs;mod.json 里指令面板的标题和分组名也改了,
+     `words` 搜索词保留英文。内部名字没改:mod 名、指令 id(`file-editor.*`、`file-explorer.*`)、共享状态的键在三个 mod
+     之间互相引用,要改名得三个一起改,并同步 layouts/hanfang.json。布局 root 的 `link_handlers` 里 `editor-links` 排在
+     `hanfang-links` 前面。上游的 `*.test.mjs` 引用上游仓库的 `docs/tests/mod-view.mjs`,拷到这里跑不起来
+     (原样,不是汉化弄坏的);其中的文案断言已跟着界面改成中文。改文案时按整条字串替换,不要用正则去碰
+     shell 脚本、正则和按键名里的英文。这三个 mod 装在 COMMUNITY_MODS 里(拷贝到现场),不走字典汉化。
+   - `git-panel`(顶栏「变更」面板,取代了布局里的 better-changes)/ `git-diff`(差异查看器,「文件」右键的「打开差异」
+     「打开历史」打开的就是它):原样复制自 stefanoginella/herdr-powertools 主干 `304c7c7`(2026-12-15)的 packages/git-panel、
+     packages/git-diff,界面还是英文,不走字典汉化。file-explorer 的 `menu.js` 按名字探测 `mods/git-diff/mod.json` 在不在,
+     不在就不列这两项。git-diff 只显示指定的一个文件或提交,不能当面板入口单独打开。
+   - `hanfang-files` 原「浏览」面板(better-files 的分叉,带文件操作)。2026-12-15 起顶栏不再有「浏览」按钮,布局不再
+     引用它,代码和单测留在仓库里(`install.sh` 仍然链接它)。它的约定:
+     纯规则和 shell 脚本在
      `files/fileops.js`(不 import herdr,单测 `node --test mods/hanfang-files/test/`,测试真的在临时目录里跑
      `sh`);`actions/ops.js` 只负责出入口。菜单和对话框是短命的副本,不能自己执行操作:它们把请求写进共享状态
      `hanfang-files.run`,由侧栏那一份 `runOps` 在目标机器上执行、刷新树。约定:路径一律绝对路径、当位置参数

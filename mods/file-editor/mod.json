@@ -1,0 +1,73 @@
+{
+  "place": "none",
+  "title": "编辑器",
+  "focusable": true,
+  "palette": [
+    {
+      "title": "编辑器:打开或关闭预览",
+      "command": "file-editor.preview",
+      "group": "编辑器",
+      "words": "markdown csv svg html render toggle"
+    },
+    {
+      "title": "编辑器:刷新预览",
+      "command": "file-editor.refresh-preview",
+      "group": "编辑器",
+      "words": "reload markdown image"
+    },
+    {
+      "title": "编辑器:在浏览器里打开 HTML",
+      "command": "file-editor.open-browser",
+      "group": "编辑器",
+      "words": "html preview interactive"
+    },
+    {
+      "title": "编辑器:打开光标处的链接",
+      "command": "file-editor.open-link",
+      "group": "编辑器",
+      "words": "url browser website"
+    },
+    {
+      "title": "编辑器:打开或关闭自动换行",
+      "command": "file-editor.wrap",
+      "group": "编辑器",
+      "words": "soft wrap lines"
+    },
+    {
+      "title": "编辑器:向右分屏",
+      "command": "file-editor.split-right",
+      "group": "编辑器",
+      "words": "side by side move other two files"
+    },
+    {
+      "title": "编辑器:向下分屏",
+      "command": "file-editor.split-down",
+      "group": "编辑器",
+      "words": "top bottom below move other two files"
+    },
+    {
+      "title": "编辑器:切换分屏方向",
+      "command": "file-editor.rotate",
+      "group": "编辑器",
+      "words": "rotate side by side top bottom left right"
+    },
+    {
+      "title": "编辑器:切到另一侧",
+      "command": "file-editor.other-side",
+      "group": "编辑器",
+      "words": "split switch keyboard left right"
+    },
+    {
+      "title": "编辑器:在侧边预览",
+      "command": "file-editor.preview-aside",
+      "group": "编辑器",
+      "words": "markdown render split live beside"
+    },
+    {
+      "title": "在「文件」面板里定位当前文件",
+      "command": "file-editor.reveal",
+      "group": "编辑器",
+      "words": "show locate explorer tree"
+    }
+  ]
+}

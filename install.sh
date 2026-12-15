@@ -16,7 +16,10 @@ APP="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
 
 OWN_MODS=(hanfang-sidebar hanfang-tip hanfang-links files-zh machine-add-zh menu-zh new-menu-zh pane-zh picker-zh toast-zh workspace-chrome-zh workspace-status-zh worktree-zh hanfang-files hanfang-move hanfang-tabs hanfang-resume)
 # better-icons 是「变更」「浏览」面板读的文件图标包,布局里没有它的块,但缺了就没图标。
-COMMUNITY_MODS=(better-tabs better-changes better-icons branch-pr branch-issue herdr-nvim herdr-nvim-header)
+# file-explorer(file-editor、editor-links 是它打开文件用的编辑器和终端路径点击)复制自 stefanoginella/herdr-powertools,
+# 文案已直接改成中文(同 hanfang-tabs 的做法),不走字典汉化。
+# git-panel(顶栏「变更」面板)和 git-diff(差异查看器)也复制自 powertools,原样安装,界面还是英文。
+COMMUNITY_MODS=(better-tabs better-changes better-icons branch-pr branch-issue herdr-nvim herdr-nvim-header file-explorer file-editor editor-links git-panel git-diff)
 
 mkdir -p "$APP/mods" "$APP/layouts" "$APP/themes"
 

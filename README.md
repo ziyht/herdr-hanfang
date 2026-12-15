@@ -1,8 +1,8 @@
 # herdr-hanfang(汉坊)
 
 中文的 Herdr 桌面工作台:main 布局的骨架 + 社区最强 mod 组合
-(hanfang-tabs / better-changes / herdr-nvim / branch-pr /
-branch-issue / hanfang-files)+ 自制紧凑侧栏「空间轨道」(hanfang-sidebar 的轨道视图)+
+(hanfang-tabs / git-panel / file-explorer / branch-pr /
+branch-issue)+ 自制紧凑侧栏「空间轨道」(hanfang-sidebar 的轨道视图)+
 全套中文界面。基于 **Herdr 0.1.21**(译文;布局自 0.1.16 的 main 克隆演化)。
 复刻说明见 [RECIPE.md](RECIPE.md)。
 
@@ -39,6 +39,9 @@ branch-*/herdr-nvim*)保持拷贝并自动跑 zh-mods-patch 字典汉化;最后�
 但需要 hermes 侧的状态桥(见下方「第四步」与 `hermes-bridge/` 目录)才能
 拿到状态与 token 数据;不装则 hermes 终端仅显示为普通图标。
 
+herdr-nvim 在汉坊里已经没有顶栏按钮(见下面「文件」面板),只剩窗格标题(herdr-nvim-header)还在用它;
+        以下键位只在装了 Neovim 时有用:
+
 可选键位(herdr-nvim,合并进 keys.json 的 global 段,勿整份覆盖):
 
 ```json
@@ -51,23 +54,32 @@ branch-*/herdr-nvim*)保持拷贝并自动跑 zh-mods-patch 字典汉化;最后�
 已指向 `picker-zh` 时跳过,是 Herdr 默认的 `mod.open:picker` 就替换,其它自定义绑定不覆盖。
 注意 keys.json 一旦被改过就是用户自有文件,升级不再补默认键位。
 
-⌘+点击终端里的文件路径(`mods/hanfang-links`,0.1.17+ 的 link_handlers)交给 herdr-nvim,
-在**点击处所在标签页**的 nvim 里打开并跳到行号(`file.rs:42`、`:5-12`、`#L5-L12` 都取首行);
-规则只认源码类扩展名,路径为空(远程/未解析)、点击在别的机器上、或 herdr-nvim 拉不起 nvim 时
-一律交回 Herdr 原生打开方式。布局 root 的 `"link_handlers": ["hanfang-links"]` 决定顺序。
+⌘+点击终端里的文件路径(0.1.17+ 的 link_handlers):先交给 `mods/editor-links`,在**点击处所在标签页**的
+编辑器(`file-editor`,那个标签页里还没有编辑器时在点击的窗格旁边拆一块)里打开并跳到行号
+(`file.rs:42`、`:5-12`、`#L5-L12` 都取首行)。文件夹、压缩包等二进制文件、不存在的文件、不在任何标签页里的终端,
+编辑器显示不了,交回 Herdr 原生打开方式。`mods/hanfang-links`(交给 herdr-nvim)排在它后面,
+只有前面都没接住时才轮到。布局 root 的 `"link_handlers": ["editor-links", "hanfang-links"]` 决定顺序。
 
-**浏览**面板(`mods/hanfang-files`,better-files 的分叉)有基础的文件操作,都在右键菜单里,
-面板标题右边的 **+** 也能新建:
+**文件**面板(顶栏「文件」,`mods/file-explorer`)是一棵跟着焦点所在终端所在文件夹走的文件树,标题右边是项目名,
+再右边的放大镜是去项目里搜索。顶栏原来的「文件」(herdr-nvim,这台机器没装 Neovim,打开是空白的)和
+「浏览」(`mods/hanfang-files`)两个按钮已经去掉,由这一个面板代替;`hanfang-files` 的代码还在仓库里,布局不再引用它。
 
-- 新建文件夹、新建文件:右键文件夹行是建在它里面,右键文件行是建在它所在的文件夹,右键树下面的空白处是建在当前显示的文件夹
-- 剪切、复制、粘贴:一次一个。粘贴不会覆盖已有的同名项(要换名或删掉旧的);剪切的内容粘走之前原样留在原地、显示为半透明
-- 重命名、移到废纸篓:移到废纸篓前会再问一次。远程机器有 `trash` 命令才进废纸篓,没有的直接删除,对话框里会标出来
-- 树最上面的「返回上一级」:面板默认显示焦点所在终端的文件夹,点它可以一层层往上翻,翻到哪层标题上就显示哪层的路径
-- 远程机器上的文件,操作在那一台机器上执行。右键菜单和这些提示都是中文
+- 点文件:在点击处所在标签页的编辑器(`mods/file-editor`)里打开。编辑器工具栏有自动换行、查找/替换、保存,
+  标签可以拖到边缘分屏(⌘ 点标签有菜单),Markdown、HTML、图片、PDF、CSV 有预览;其它动作在 ⌘P 指令面板的「编辑器」组里
+- 右键菜单:用 VS Code、Obsidian、TextEdit 等应用打开(这台机器装了才列出)、用默认应用打开、在 Finder 中显示、
+  新建文件、新建文件夹、重命名、创建副本、复制、粘贴到某一层、添加文件、移到废纸篓(没有废纸篓的机器上是永久删除,会先确认)、
+  复制路径、复制相对路径。在 Git 仓库里还有「打开差异」「打开历史」,由 `mods/git-diff` 显示
+- 外部应用列表可以自己配:Herdr 主目录下的 `external-apps.json`(格式见 `file-explorer/app-config.js`),没有这个文件时用内置的三个
 
-规则和 shell 命令在 `files/fileops.js`(不 import herdr,单测 `node --test mods/hanfang-files/test/`),
-真实操作在 `actions/ops.js`。不支持拖拽、多选。
+这三个 mod(`file-explorer`、`file-editor`、`editor-links`)复制自社区的 herdr-powertools(见文末致谢),
+界面文字直接写成了中文(同 hanfang-tabs 的做法);内部名字、指令 id(`file-editor.*`、`file-explorer.*`)和共享状态的键没改,
+以后对照上游更新时改的是文案以外的代码。
 
+**变更**面板(顶栏「变更」)是 `mods/git-panel`:跟着焦点所在标签页的仓库,列出改动的文件,
+指令面板「Git」组里有切换分支、Fetch、Pull、Push、刷新、生成提交说明。「Git: Write Commit Message」会把改动内容
+发给本机的 Claude、Codex 或 Copilot 命令行来写提交说明,只在这一条指令被执行时才发送。
+`git-panel` 和 `git-diff` 也是从 powertools 原样复制的,界面还是英文。顶栏「变更」原来打开的是 `better-changes`,
+它仍随 install.sh 安装,布局不再用它。
 把整个标签页挪到同一台机器的另一个空间(`mods/hanfang-move`):终端右键菜单的「移动标签页到空间…」,
 或命令面板的「移动标签页到其它空间…」(焦点所在的标签页)。所有窗格一起走,终端不停;
 标签页 id、窗格 id、名字、分屏树和比例都原样保留。做法是在那台机器 core 的布局文档里
@@ -118,8 +130,8 @@ shell-status/install.sh --remove # 回滚
 
 只对 zsh、只对装了钩子的那台机器上由 Herdr 开的终端生效(远程机器要另外装)。
 
-运行依赖(缺失只影响对应面板):Neovim(文件面板)、
-GitHub CLI(branch-pr)、`LINEARAPIKEY` 环境变量(branch-issue)。
+运行依赖(缺失只影响对应面板):GitHub CLI(branch-pr)、`LINEARAPIKEY` 环境变量(branch-issue)。
+可选:Neovim(herdr-nvim,见上文);Poppler 或 MuPDF、LibreOffice、python-calamine(编辑器里预览 PDF、Office 文档、工作簿),没有时对应文件只能用别的应用打开。
 
 不需要改 Herdr.app 本体。
 
@@ -198,6 +210,10 @@ better-* 与 branch-* 社区面板为英文原版。品牌「Herdr」、术语 a
 - better-tabs / better-changes / better-icons / branch-pr / branch-issue 来自 [munza/herdr-mods](https://github.com/munza/herdr-mods)(Apache-2.0);
   hanfang-files、hanfang-sidebar、hanfang-tabs 分别由其 better-files、better-sidebar、better-tabs 衍生
 - herdr-nvim / herdr-nvim-header 来自 [ChmaraX/herdr-nvim](https://github.com/ChmaraX/herdr-nvim)(MIT,header 有本地修改)
+- file-explorer / file-editor / editor-links 复制自 [stefanoginella/herdr-powertools](https://github.com/stefanoginella/herdr-powertools)
+  (2026-12-15 的主干 `0c7c7c7`,packages 下的 file-explorer、file-editor 两个包),界面文字改成了中文;
+  file-explorer/icons 里是 Material Design 图标(MIT,许可见该目录的 LICENSE)。上游仓库是 Apache-2.0(它的 LICENSE、NOTICE 里也写明了包含源自 Herdr 的文件)
+- git-panel / git-diff 原样复制自同一个仓库同一次主干的 packages/git-panel、packages/git-diff(界面没有改成中文)
 - `mods/*-zh` 与 `zh-patch/` 基于 Herdr 自带 mod 与 frame 源码翻译;
   zh-patch 部分译文借自 [yzj160212/herdr-zh](https://github.com/yzj160212/herdr-zh)(Apache-2.0)
 - 图标来自 [Lucide](https://lucide.dev)(ISC);主题配色 Catppuccin Mocha
