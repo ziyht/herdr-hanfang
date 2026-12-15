@@ -1,6 +1,7 @@
 // Reading the folder tree, and Git's view of it, for the focused pane's folder.
 import { spaces, panes, focused, exec, watchFolder } from "herdr";
 import { PER_FOLDER, parseStatus, sortEntries } from "./model.js";
+import { leafOf, upPath } from "./fileops.js";
 
 // Each read of a folder is bounded, and the names come back null-separated, so no file name
 // can break the list. Adapted from Herdr's shipped Files mod.
@@ -39,14 +40,17 @@ export const readMethods = {
   },
 
   // A folder's own state is kept, so coming back to it is where you left it.
+  // The tree shows the focused pane's folder; `lift` is how many folders up from
+  // it the person has climbed (hanfang: 返回上一级), so `root` may be above `cwd`.
+  // Reads carry readKey, the place and the lift, so one climbed away from is dropped.
   refresh(cx) {
     const { cwd, on } = this.location();
     const key = this.placeKey();
     if (key !== this.key) {
-      if (this.key) this.saved.set(this.key, { folders: this.folders });
+      if (this.key) this.saved.set(this.key, { folders: this.folders, lift: this.lift });
       const kept = this.saved.get(key);
       this.key = key;
-      this.root = cwd;
+      this.lift = kept?.lift ?? 0;
       this.on = on;
       this.entries = new Map();
       this.folders = kept?.folders ?? new Set();
@@ -55,20 +59,22 @@ export const readMethods = {
       this.treeError = null;
       this.watch(cx);
     }
-    if (!cwd || this.loading === key) return;
-    const token = key;
-    this.loading = key;
+    this.root = cwd ? (upPath(cwd, this.lift) ?? cwd) : cwd;
+    this.readKey = `${key}|${this.lift}`;
+    const token = this.readKey;
+    if (!cwd || this.loading === token) return;
+    this.loading = token;
     cx.notify();
     cx.spawn(async (cx) => {
       try {
         for (const path of ["", ...this.folders]) {
-          if (this.key !== token) return;
-          await this.loadFolder(path, cwd, on, token);
+          if (this.readKey !== token) return;
+          await this.loadFolder(path, this.root, on, token);
         }
-        await this.loadMarks(cwd, on, token);
-        if (this.key === token) this.treeError = null;
+        await this.loadMarks(this.root, on, token);
+        if (this.readKey === token) this.treeError = null;
       } catch (e) {
-        if (this.key === token) this.treeError = e.message ?? String(e);
+        if (this.readKey === token) this.treeError = e.message ?? String(e);
       } finally {
         if (this.loading === token) this.loading = null;
         cx.notify();
@@ -78,7 +84,7 @@ export const readMethods = {
 
   async loadFolder(path, root, on, token) {
     const list = await directory(path ? `${root}/${path}` : root, on);
-    if (this.key !== token) return;
+    if (this.readKey !== token) return;
     this.entries.set(path, sortEntries(list));
   },
 
@@ -87,7 +93,7 @@ export const readMethods = {
     const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd: root, on }).catch(
       () => null,
     );
-    if (this.key !== token) return;
+    if (this.readKey !== token) return;
     if (top?.code !== 0) {
       this.top = null;
       this.marks = {};
@@ -107,7 +113,7 @@ export const readMethods = {
       ],
       { cwd: root, on },
     ).catch(() => null);
-    if (this.key !== token) return;
+    if (this.readKey !== token) return;
     this.top = top.stdout.trim();
     if (status?.code === 0) this.marks = parseStatus(status.stdout, this.top);
   },
@@ -133,12 +139,12 @@ export const readMethods = {
   toggleFolder(path, cx) {
     if (!this.folders.delete(path)) {
       this.folders.add(path);
-      const { root, on, key } = this;
+      const token = this.readKey;
       cx.spawn(async (cx) => {
         try {
-          await this.loadFolder(path, root, on, key);
+          await this.loadFolder(path, this.root, this.on, token);
         } catch (e) {
-          if (this.key === key) this.treeError = e.message ?? String(e);
+          if (this.readKey === token) this.treeError = e.message ?? String(e);
         }
         cx.notify();
       });
@@ -146,4 +152,20 @@ export const readMethods = {
     cx.notify();
   },
 
+  // 返回上一级: the folder on show becomes the one above, with the folder just
+  // left open under it. The pane's own folder is kept (`location`), so the
+  // next change of place starts again from there.
+  ascend(cx) {
+    const parent = upPath(this.root, 1);
+    if (!parent) return;
+    this.lift = (this.lift ?? 0) + 1;
+    this.folders = new Set([leafOf(this.root)]);
+    this.entries = new Map();
+    this.marks = {};
+    this.top = null;
+    this.treeError = null;
+    // A read of the folder left is no answer to this one.
+    this.loading = null;
+    this.refresh(cx);
+  },
 };

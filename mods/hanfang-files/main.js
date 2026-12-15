@@ -1,7 +1,8 @@
-// Better Files: a read-only file browser. One class plays three roles, each its own copy:
+// Better Files: a file browser with the basic file operations. One class plays three roles, each its own copy:
 //   the sidebar        the tree, and the box for a prompt to an agent
 //   a viewer           a file in a centre tab
 //   the menu           a popup at the pointer on right-click
+//   a dialog           a name to type, or a yes/no, for a file operation
 // shared("hanfang-files.*") connects them. The class is built from:
 //   files/reads.js        the folder tree and Git's view of it
 //   files/file-icons.js   Better Icons' pictures, when it's installed
@@ -9,7 +10,8 @@
 //   actions/outside.js    code editors, Finder
 //   actions/agents.js     sending a file to an agent
 //   actions/menus.js      popup menus
-//   views/tree.js, viewer.js, context-menu.js   the drawing
+//   actions/ops.js        creating, copying, moving and removing (files/fileops.js)
+//   views/tree.js, viewer.js, context-menu.js, dialog.js   the drawing
 // files/model.js says what the data means; views/ui.js holds every look but the token
 // colours: syntax.js colours the file view's code, and Better Changes has the same file.
 import { View } from "gpui-kit";
@@ -22,9 +24,11 @@ import { openMethods } from "./actions/open.js";
 import { outsideMethods } from "./actions/outside.js";
 import { agentMethods } from "./actions/agents.js";
 import { menuMethods } from "./actions/menus.js";
+import { clipboardOn, opsMethods } from "./actions/ops.js";
 import { treeMethods } from "./views/tree.js";
 import { viewerMethods } from "./views/viewer.js";
 import { contextMenuMethods } from "./views/context-menu.js";
+import { dialogMethods } from "./views/dialog.js";
 
 // 汉坊:gutter=true 走带语法色的行列表,现在也可划选/复制;false 仍保留只读 Editor 路径。
 const DEFAULT_SETTINGS = { refresh: { tree: "10s", file: "2s" }, editors: [], gutter: true, markdown: "preview" };
@@ -39,6 +43,7 @@ class BetterFiles extends View {
       this.menuSpace = spaces().find((s) => s.active)?.id;
       return;
     }
+    if (this.mode === "dialog") return this.initDialog(p, cx);
     this.menuFocus = cx.focus_handle();
     // Better Tabs draws this on a file's tab.
     setShared("mod-icons", {
@@ -93,7 +98,7 @@ class BetterFiles extends View {
     this.entries = new Map();
     this.folders = new Set();
     this.marks = {};
-    this.editor = TextareaState.new({ placeholder: "What should it do with this?", rows: 3 });
+    this.editor = TextareaState.new({ placeholder: "要它对这个文件做什么？", rows: 3 });
     this.editor.on("change", (_e, cx) => cx.notify());
     this.refresh(cx);
     this.findBetterChanges(cx);
@@ -119,6 +124,10 @@ class BetterFiles extends View {
 
   // Keeps up with the focused pane, tabs closing, and questions left by the menu.
   follow(cx) {
+    // What the menu or a dialog asked for (creating, moving, removing), and
+    // what is waiting to be pasted, so a cut row looks the part.
+    this.runOps(cx);
+    this.cutPath = clipboardOn(this.on)?.op === "cut" ? clipboardOn(this.on).path : null;
     if (this.placeKey() !== this.key) {
       this.refresh(cx);
       if ((this.on ?? null) !== this.agentsOn) {
@@ -132,6 +141,7 @@ class BetterFiles extends View {
 
   render() {
     if (this.mode === "menu") return this.menuView();
+    if (this.mode === "dialog") return this.dialogView();
     if (this.mode === "viewer") return this.viewerView();
     return this.sidebarView();
   }
@@ -144,9 +154,11 @@ Object.assign(
   outsideMethods,
   agentMethods,
   menuMethods,
+  opsMethods,
   treeMethods,
   viewerMethods,
   contextMenuMethods,
+  dialogMethods,
 );
 
 export default BetterFiles;

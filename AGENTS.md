@@ -37,6 +37,14 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
      宽度取轨道主体 `rail-body` 的 `on_size_change`,估算在 `tagfit.js`(不 import herdr,单测在同一目录);
      点行里的一个标签就切换筛选里有没有它(筛选是 AND;筛选中也照常画行里的标签,可点的标签悬停变色);
    - `hanfang-tip` 悬停信息弹层
+   - `hanfang-files` 浏览面板(better-files 的分叉,2026-12-15 起带文件操作)。纯规则和 shell 脚本在
+     `files/fileops.js`(不 import herdr,单测 `node --test mods/hanfang-files/test/`,测试真的在临时目录里跑
+     `sh`);`actions/ops.js` 只负责出入口。菜单和对话框是短命的副本,不能自己执行操作:它们把请求写进共享状态
+     `hanfang-files.run`,由侧栏那一份 `runOps` 在目标机器上执行、刷新树。约定:路径一律绝对路径、当位置参数
+     传给 `sh -c`,脚本退出码 3 = 已存在(永不覆盖)、4 = 原路径不存在;删文件只在有 `trash` 命令的机器上进废纸篓,
+     否则 `rm -r`。`files/reads.js` 的 `readKey`(位置 + 返回上一级的层数)用来丢弃过期的读取,
+     加新的异步读取时 token 要带它、比较用 `this.readKey`,不要比 `this.key`。`herdr-app check <mod>` 会把
+     现场副本的定时器弄停(日志有 `stranded script tasks`),之后要 `herdr-app do app.restart` 才恢复。
    - `hanfang-tabs` 标签栏:复制自社区 better-tabs(munza/herdr-mods 3.0.0),文案直接写成中文;
      原版 better-tabs 仍在仓库里没动。汉坊自己的改动在 views/pane-icons.js:标签里每个窗格一个图标
      (画法同侧栏轨道,最多 4 个,超出并成 +N,点图标选中标签并聚焦该窗格)。图标记忆与侧栏一致:

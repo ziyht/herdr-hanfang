@@ -14,45 +14,47 @@ export const contextMenuMethods = {
     const groups = [];
     if (!target.dir)
       groups.push([
-        { id: "open", label: "Open", run: (cx) => this.openFile(file, cx) },
-        { id: "open-tab", label: "Open in new tab", run: (cx) => this.openInNewTab(file, cx) },
+        { id: "open", label: "打开", run: (cx) => this.openFile(file, cx) },
+        { id: "open-tab", label: "在新标签页打开", run: (cx) => this.openInNewTab(file, cx) },
       ]);
     groups.push([
       ...editors.map((e) => ({
         id: `editor-${e.bundle}`,
-        label: `Open in ${e.name}`,
+        label: `用 ${e.name} 打开`,
         run: () => this.openInEditor(e, target.path),
       })),
       ...(local && !target.dir
-        ? [{ id: "default", label: "Open in default app", run: () => this.openWithDefault(target.path) }]
+        ? [{ id: "default", label: "用默认应用打开", run: () => this.openWithDefault(target.path) }]
         : []),
       ...(local
-        ? [{ id: "reveal", label: "Show in Finder", run: () => this.revealInFinder(target.path) }]
+        ? [{ id: "reveal", label: "在 Finder 中显示", run: () => this.revealInFinder(target.path) }]
         : []),
     ]);
     if (!target.dir && target.changed && shared("hanfang-files.has-changes"))
-      groups.push([{ id: "diff", label: "Show diff", run: (cx) => this.showDiff(target, cx) }]);
+      groups.push([{ id: "diff", label: "查看改动", run: (cx) => this.showDiff(target, cx) }]);
     groups.push([
       {
         id: "copy-relative",
-        label: "Copy relative path",
+        label: "复制相对路径",
         run: (cx) => cx.write_to_clipboard(target.relative),
       },
-      { id: "copy-path", label: "Copy full path", run: (cx) => cx.write_to_clipboard(target.path) },
+      { id: "copy-path", label: "复制完整路径", run: (cx) => cx.write_to_clipboard(target.path) },
     ]);
+    // Creating, pasting, cutting and the rest (actions/ops.js), 汉坊's own addition.
+    groups.push(this.fileOpItems(target));
     const running = this.spaceAgents(this.menuSpace);
     groups.push([
       ...running.flatMap((a) => [
         {
           id: `agent-${a.address}`,
-          label: `Send to ${agentName(a)}`,
+          label: `发给 ${agentName(a)}`,
           run: () => this.askForPrompt(target, a.address),
         },
         ...(this.spawnRun(a)
           ? [
               {
                 id: `agent-spawn-${a.address}`,
-                label: `Send to ${agentName(a)} (spawn)`,
+                label: `发给 ${agentName(a)}（新开一个）`,
                 run: () => this.askForPrompt(target, `spawn:${a.address}`),
               },
             ]
@@ -60,7 +62,7 @@ export const contextMenuMethods = {
       ]),
       ...this.newAgentChoices().map((a) => ({
         id: `agent-${a.address}`,
-        label: `Send to ${agentName(a)}`,
+        label: `发给 ${agentName(a)}`,
         run: () => this.askForPrompt(target, a.address),
       })),
     ]);
@@ -84,7 +86,9 @@ export const contextMenuMethods = {
       .text_size(TEXT.tab);
     this.menuItems(target).forEach((group, i) => {
       if (i) view.child(div().h(1).my(3).flex_none().bg(t.border));
-      for (const item of group)
+      for (const item of group) {
+        // `divided` sets an entry off from the one above it in the same group.
+        if (item.divided) view.child(div().h(1).my(3).flex_none().bg(t.border));
         view.child(
           div()
             .id(`files-menu-${item.id}`)
@@ -94,14 +98,19 @@ export const contextMenuMethods = {
             .flex()
             .items_center()
             .rounded(5)
-            .cursor_pointer()
-            .hover((s) => s.bg(t.hover))
-            .on_click((_e, cx) => {
-              item.run(cx);
-              closeOverlay(props()?.overlay);
-            })
+            .text_color(item.disabled ? t.dim : t.foreground)
+            .when(!item.disabled, (el) =>
+              el
+                .cursor_pointer()
+                .hover((s) => s.bg(t.hover))
+                .on_click((_e, cx) => {
+                  item.run(cx);
+                  closeOverlay(props()?.overlay);
+                }),
+            )
             .child(div().truncate().child(item.label)),
         );
+      }
     });
     return view;
   },
