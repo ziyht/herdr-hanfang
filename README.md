@@ -128,6 +128,29 @@ shell-status/install.sh          # 在 ~/.zshrc 加一行,直接 source 仓库�
 shell-status/install.sh --remove # 回滚
 ```
 
+**按终端保存命令历史**(可选,同样要改 ~/.zshrc):Herdr 重启后 shell 会被重建,原来只存在内存里的
+命令历史会丢。装上后每个终端写自己的历史文件(`~/.local/state/herdr/hanfang-history/<终端编号>.hist`),
+重建出来的 shell 读的还是这个文件,上方向键翻到的仍是这个终端之前敲过的命令;终端之间互不混用。
+只对装上之后启动的 shell 生效(zsh 只在启动时读 ~/.zshrc):已经开着的终端要等它的 shell 重启
+(比如在里面执行 `exec zsh -l`)才切过来,在那之前它照旧用原来的历史文件。原来的历史(如
+~/.zsh_history)不动,也不会导入到各个终端自己的文件里。
+历史是明文,每个终端最多留 5 万条;只支持 zsh、只管本机。
+
+历史文件的删除也是自动的,但只认一种情况:Herdr 明确回答「没有这个终端」(`hc get` 返回
+`not_found`)时,几秒内删掉它的 `.hist`。只关掉标签不算——Herdr 还把这个终端留在已结束列表里,
+历史跟着保留,等这条记录从 Herdr 里移除(`hc rm <终端>`)才删。连不上 Herdr、回答看不懂、
+终端只是暂时没出现在列表里,一律不删。所以要彻底清掉一个终端的历史:先 `hc rm` 它。Herdr 或 mod 没运行的时候终端被移除了也不怕:
+mod 启动时和之后每 10 分钟列一次历史目录,文件对应的终端不在列表里,就去问 Herdr,规则同上。
+
+装法:
+
+```sh
+shell-history/install.sh          # 在 ~/.zshrc 加一行,直接 source 仓库里的文件
+shell-history/install.sh --remove # 回滚
+```
+
+目录不用另外记:shell 重建后 Herdr 自己会回到原来的目录。
+
 只对 zsh、只对装了钩子的那台机器上由 Herdr 开的终端生效(远程机器要另外装)。
 
 运行依赖(缺失只影响对应面板):GitHub CLI(branch-pr)、`LINEARAPIKEY` 环境变量(branch-issue)。

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseLabel, commandFor, kindOf, reconcile, LABEL, CLAIM_MS, sent, dshUnlabelled, appOf } from "../core.js";
+import { parseLabel, commandFor, kindOf, reconcile, LABEL, CLAIM_MS, sent, dshUnlabelled, appOf, notFound, missingSince, dueSince, fileIds, GONE_MS, SWEEP_MS, HISTORY_ID } from "../core.js";
 import { claudeSlug, claudeTitle, codexMeta, codexTitle, clean, clip, ago, padSlug, messageTitle, dshTitle } from "../sessions.js";
 
 const ID = "0f91622b-3f1a-43ee-a571-ae807299517a";
@@ -149,4 +149,57 @@ test("pi / omp / dsh 的会话标题", () => {
   assert.equal(messageTitle('{"type":"session","id":"x"}\n{"type":"message","message":{"role":"user","content":[{"type":"text","text":"帮我看看这个报错"}]}}'), "帮我看看这个报错");
   assert.equal(messageTitle('{"type":"message","message":{"role":"assistant","content":[{"type":"text","text":"好的"}]}}'), "");
   assert.equal(dshTitle('{"role":"user","source":{"kind":"system"},"content":[{"type":"text","text":"<system>"}]}\n{"role":"user","source":{"kind":"user"},"content":[{"type":"text","text":"你好"}]}'), "你好");
+});
+
+test("历史文件:只有 Herdr 明确回答「没有这个终端」才算没了", () => {
+  const lost = { code: 0, stdout: JSON.stringify({ error: { hint: "see `hc ls --all`", kind: "not_found", message: 'no terminal "t42"' } }) };
+  assert.equal(notFound(lost, "t42"), true);
+  // mod 里拿到的是这一种:错误在 stderr、退出码 3
+  assert.equal(notFound({ code: 3, stdout: "", stderr: lost.stdout + "\n" }, "t42"), true);
+  assert.equal(notFound({ code: 3, stdout: "", stderr: "hc: connection refused" }, "t42"), false);
+  // 报的是别的终端
+  assert.equal(notFound(lost, "t43"), false);
+  // 别的错误、连不上、看不懂的输出、还在的终端
+  assert.equal(notFound({ code: 0, stdout: JSON.stringify({ error: { kind: "unavailable", message: "core is restarting" } }) }, "t42"), false);
+  assert.equal(notFound({ code: 1, stdout: "", stderr: "connection refused" }, "t42"), false);
+  assert.equal(notFound({ code: 0, stdout: "no terminal" }, "t42"), false);
+  assert.equal(notFound({ code: 0, stdout: "" }, "t42"), false);
+  assert.equal(notFound(undefined, "t42"), false);
+  assert.equal(notFound({ code: 0, stdout: JSON.stringify({ address: "t42", state: "live" }) }, "t42"), false);
+  assert.equal(notFound({ code: 0, stdout: JSON.stringify({ error: { kind: "not_found", message: "no terminal" } }) }, "t42"), false);
+});
+
+test("历史文件:终端不见满 30 秒才会去确认,回来过就重新计时", () => {
+  assert.equal(GONE_MS, 30000);
+  const seen = new Set(["t1", "t2"]);
+  const have = new Set(["t2"]);
+  const gone1 = missingSince(seen, have, {}, 1000);
+  assert.deepEqual(gone1, { t1: 1000 });
+  // 还在不见:时间不变
+  assert.deepEqual(missingSince(seen, have, gone1, 9000), { t1: 1000 });
+  // 回来了:不再记;之后又不见,从新的时间算起
+  assert.deepEqual(missingSince(seen, seen, gone1, 12000), {});
+  assert.deepEqual(missingSince(seen, have, {}, 20000), { t1: 20000 });
+  // 没见过的终端不记(从没在列表里出现过,不替它查)
+  assert.deepEqual(missingSince(new Set(), have, {}, 1000), {});
+  assert.equal(HISTORY_ID.test("t42"), true);
+  assert.equal(HISTORY_ID.test("../x"), false);
+  assert.equal(HISTORY_ID.test(""), false);
+});
+
+test("history files: listed ids only, asked once gone long enough, re-asked after a sweep", () => {
+  assert.deepEqual(fileIds("t42\n t5g \nbad name\n../x\n\n"), ["t42", "t5g"]);
+  assert.deepEqual(fileIds(""), []);
+  assert.deepEqual(fileIds(undefined), []);
+  assert.equal(SWEEP_MS, 600000);
+  // 刚发现不在:不问
+  assert.deepEqual(dueSince({ t42: 1000 }, {}, 30000), []);
+  // 不见满 GONE_MS:问
+  assert.deepEqual(dueSince({ t42: 1000, t43: 20000 }, {}, 31000), ["t42"]);
+  // 问过、Herdr 说终端还在:隔 SWEEP_MS 才再问;没问过的照旧
+  assert.deepEqual(dueSince({ t42: 1000, t43: 20000 }, { t42: 31000 }, 36000), []);
+  assert.deepEqual(dueSince({ t42: 1000, t43: 20000 }, { t42: 31000 }, 50000), ["t43"]);
+  assert.deepEqual(dueSince({ t42: 1000 }, { t42: 31000 }, 630999), []);
+  assert.deepEqual(dueSince({ t42: 1000 }, { t42: 31000 }, 631000), ["t42"]);
+  assert.deepEqual(dueSince({}, {}, 1000), []);
 });

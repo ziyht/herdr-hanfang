@@ -83,13 +83,27 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
      (`hc connect` 的 doc.get / doc.set,带版本号,被拒就重读再试),不用 park + hc label
      ——那条路 Herdr 认领时会把窗格压成等宽一行,分屏结构就没了。纯逻辑在 move.js,
      有单测 `node --test mods/hanfang-move/test/`;真实操作在 io.js
+   - 按终端保存命令历史(可选):`shell-history/hanfang-shell-history.zsh` 由 ~/.zshrc source,只在有
+     `HC_TERMINAL_ID` 的终端里生效,把 `HISTFILE` 指到 `~/.local/state/herdr/hanfang-history/<终端编号>.hist`
+     (`incappendhistory`,关掉 `sharehistory`,每个终端最多 5 万条)。装它要改 ~/.zshrc——
+     `shell-history/install.sh`,**先问用户**;只支持 zsh、只管本机。装法照 `shell-status/` 那一套。
+     删历史文件在 `hanfang-resume` 常驻副本的 `dropHistory`(main.js):见过的本机终端从 `terminals()`
+     里不见满 `GONE_MS`(30 秒)才去问 `hc get`,只有 `core.js` 的 `notFound` 认可(kind 是 `not_found`
+     且 message 报的就是这个终端)才 `rm <目录>/<编号>.hist`,其它回答都不删。注意 mod 里拿到的 hc 报错是
+     `code 3` + `stderr` 里的 JSON(命令行里是打在 stdout),`notFound` 两边都读。关掉标签后终端还留在
+     Herdr 的已结束列表里(`hc ls --all`),`hc get` 查得到,所以关标签不删,`hc rm` 之后才删。要管的编号有
+     两个来源:本机终端列表里出现过的,和目录里有文件的(启动时和之后每 `SWEEP_MS` 用 io.js 的 `historyFiles`
+     列一次,这样 Herdr 或 mod 没运行时留下来的文件也会被发现)。什么时候问由 `dueSince` 定:头一次等满
+     `GONE_MS`,问过但终端还在的隔 `SWEEP_MS` 再问(不然已结束的终端每 5 秒问一次)。目录不存在或
+     `XDG_STATE_HOME` 下的路径没建出来时什么都不做。
    - `hanfang-resume` 会话恢复:core 重启丢了 holder / holder 崩溃 / 机器重启后,终端会被重建成
      空 shell,agent 的会话就断了。三层:① agent 把会话 id 打到终端标签 `hanfang.session=<agent>:<id>`
      (`resume-hooks/`:Claude 和 Codex 的 SessionStart hook;Hermes、pi 自己上报 OSC 7577,由 core 原生恢复,
      不用 hook;dsh-tui 没法上报,mod 按「同目录最新的会话」猜并打标签;omp 只能手动,见 resume-hooks/README.md);② 布局里高度 0 的常驻副本每秒对一遍终端,
      「有标签 + 回到 shell + shell 的 pid 变了」就把 `<agent> resume <id>` 敲进去(判断在 core.js 的
      `reconcile`,纯逻辑,有单测 `node --test mods/hanfang-resume/test/`);③ 右键标签栏/侧栏的窗格图标
-     →「恢复会话…」,列出这个窗格的上次会话和同目录最近的会话(store.js 读六家会话库,轮着排)。
+     →「恢复会话…」,列出这个窗格的上次会话和同目录最近的会话(store.js 读六家会话库,轮着排)。窗格上次用过的会话(靠标签认)排在第一行并高亮;标签是 hook 装好之前开的会话就没有,这时不高亮。
+     main.js 的 `AGENT_COLOR` 要覆盖 core.js `AGENTS` 的每一个键(缺一个,列表里一出现那种会话整个弹层就渲染失败)。
      mod 里 `terminals()` 的形状和 `hc get --json` 不一样:上报是 `report: { app, state }`、`status` 是
      字符串;写判断逻辑时两种都要认(单测里两种形状各放一份)。
      改这个 mod 的代码后**常驻副本不会热重载**(弹层副本是新的),要 `app.restart` 才生效。

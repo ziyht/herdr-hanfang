@@ -7,12 +7,22 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { panes, terminals, focused, props, theme, notify, shared, setShared, closeOverlay, checking } from "herdr";
-import { AGENTS, LABEL, LIVE, kindOf, parseLabel, commandFor, reconcile, dshUnlabelled } from "./core.js";
+import { AGENTS, LABEL, LIVE, kindOf, parseLabel, commandFor, reconcile, dshUnlabelled, missingSince, dueSince, GONE_MS, SWEEP_MS, HISTORY_ID } from "./core.js";
 import { clip, ago } from "./sessions.js";
 import { resumeIo } from "./io.js";
 
 const TEXT = { title: 13.5, body: 12.5, caption: 11 };
-const AGENT_COLOR = { claude: (t) => t.ansi5, codex: (t) => t.ansi4, hermes: (t) => t.ansi3 };
+// 每个会话行的 agent 名颜色。认得的给固定色,不认识的兜底,别让一行炸掉整个列表。
+const AGENT_COLOR = {
+  claude: (t) => t.ansi5,
+  codex: (t) => t.ansi4,
+  hermes: (t) => t.ansi3,
+  pi: (t) => t.ansi6,
+  omp: (t) => t.ansi2,
+  dsh: (t) => t.ansi7,
+  other: (t) => t.dim,
+};
+const colorOf = (agent, t) => (AGENT_COLOR[agent] ?? AGENT_COLOR.other)(t);
 
 export default class Resume extends View {
   init(_given, cx) {
@@ -28,7 +38,17 @@ export default class Resume extends View {
     if (!this.picker) {
       // 常驻副本:每秒对一遍终端(只是读内存里的数据)。用 init 里起的一个循环任务,
       // 不用 cx.timer:定时器回调一返回,里面起的任务(恢复要等几秒再敲命令)就被收走了。
-      if (!checking()) cx.spawn(async (cx) => { for (;;) { this.tick(cx); await cx.sleep(1000); } });
+      this.historySeen = new Set();
+      this.historyGone = {};
+      this.historyAsked = {};
+      if (!checking()) {
+        cx.spawn(async (cx) => { for (;;) { this.tick(cx); await cx.sleep(1000); } });
+        cx.spawn(async (cx) => {
+          try {
+            this.historyDir = await resumeIo(cx).historyDir();
+          } catch {}
+        });
+      }
       return;
     }
     if (checking()) return;
@@ -45,9 +65,14 @@ export default class Resume extends View {
     cx.spawn(async (cx) => {
       try {
         this.rows = await resumeIo(cx).list(this.cwd(), 30);
-        // 上次的会话不在候选里(比如目录变了)也放在第一行:恢复的大多数时候就是它。
+        // 上次的会话永远放第一行(它本来就在列表里就挪到最上面;不在,比如目录变了,就补一条):
+        // 恢复的大多数时候就是它,光标一开就停在最上面那行。
         const last = this.lastKey();
-        if (last && !this.rows.some((r) => r.agent === last.agent && r.id === last.id)) this.rows.unshift({ ...last, title: "这个窗格上次的会话", at: 0 });
+        if (last) {
+          const hit = this.rows.find((r) => r.agent === last.agent && r.id === last.id);
+          if (hit) this.rows.splice(this.rows.indexOf(hit), 1);
+          this.rows.unshift(hit ?? { ...last, title: "这个窗格上次的会话", at: 0 });
+        }
       } catch (e) {
         this.error = `读不到会话列表:${String(e?.message ?? e)}`;
       }
@@ -123,6 +148,42 @@ export default class Resume extends View {
     // 不会再进名单。每个终端各跑各的,互不阻塞。
     for (const item of r.resume) cx.spawn(async (cx) => { await this.restore(cx, item); cx.notify(); });
     this.labelDsh(cx);
+    this.dropHistory(cx);
+  }
+
+  // 按终端保存的命令历史(shell-history/):要管的编号有两个来源——本机终端列表里出现过的,和
+  // 历史目录里有文件的(启动时和之后每 SWEEP_MS 列一次,这样 Herdr 或这里没运行的时候留下来的
+  // 文件也算进来)。编号不见满 GONE_MS 才去问 Herdr,只有它明确回答「没有这个终端」才删文件;
+  // 问不出来、别的回答,一律不动,留着 SWEEP_MS 后再问。关掉的标签还在已结束列表里,所以不删。
+  dropHistory(cx) {
+    if (!this.historyDir) return;
+    const now = Date.now();
+    const have = new Set();
+    for (const t of terminals()) {
+      if (typeof t?.address !== "string" || t.address.includes("/") || t.machine) continue;
+      this.historySeen.add(t.address);
+      have.add(t.address);
+    }
+    if (now - (this.historyListed ?? 0) >= SWEEP_MS) {
+      this.historyListed = now;
+      cx.spawn(async (cx) => {
+        try {
+          for (const id of await resumeIo(cx).historyFiles(this.historyDir)) this.historySeen.add(id);
+        } catch {}
+      });
+    }
+    this.historyGone = missingSince(this.historySeen, have, this.historyGone);
+    for (const address of dueSince(this.historyGone, this.historyAsked, now)) {
+      if (!HISTORY_ID.test(address)) continue;
+      this.historyAsked[address] = now;
+      cx.spawn(async (cx) => {
+        const io = resumeIo(cx);
+        if (!(await io.gone(address))) return;
+        // 问的这一会儿它回来了就不删。
+        if (!(address in this.historyGone)) return;
+        if (await io.dropHistory(this.historyDir, address)) delete this.historyGone[address];
+      });
+    }
   }
 
   // dsh-tui 不上报恢复命令也没有 hook:这个目录下只有一个 dsh-tui 终端、它还没有 dsh 的
@@ -204,9 +265,9 @@ export default class Resume extends View {
           this.at = i;
           this.choose(cx, r);
         })
-        .child(div().flex_none().w(48).text_size(TEXT.caption).text_color(AGENT_COLOR[r.agent](t)).child(AGENTS[r.agent]?.name ?? r.agent))
+        .child(div().flex_none().w(48).text_size(TEXT.caption).text_color(colorOf(r.agent, t)).child(AGENTS[r.agent]?.name ?? r.agent))
         .child(div().min_w(0).flex_1().truncate().text_color(last?.id === r.id ? t.foreground : t.muted).child(clip(r.title)))
-        .when(last?.id === r.id, (el) => el.child(div().flex_none().px(5).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.dim).child("上次")))
+        .when(last?.id === r.id, (el) => el.child(div().flex_none().px(6).rounded(4).bg(t.accent).text_size(10.5).font_weight(600).text_color(t.accent_foreground).child("上次")))
         .child(div().flex_none().text_size(TEXT.caption).text_color(t.dim).child(r.at ? ago(r.at) : ""));
     return v_flex()
       .id("resume-picker")
