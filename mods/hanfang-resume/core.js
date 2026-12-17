@@ -133,12 +133,17 @@ export function sent(result) {
 // 连不上、输出看不懂、别的错误,一律不动。
 export const GONE_MS = 30000;
 export const HISTORY_ID = /^[A-Za-z0-9_-]+$/;
+// 历史目录里还放着 shell 钩子写的公共历史 <目录>/<HISTORY_POOL>.hist,不是某个终端的文件,永远不删。
+export const HISTORY_POOL = "_all";
 // 历史目录多久列一次:启动时一次,之后按这个间隔。Herdr 或 mod 没运行的时候留下来的文件靠这一遍发现。
 export const SWEEP_MS = 600000;
 
 // 列目录命令的输出,一行一个文件名(不含 .hist)。名字不像终端编号的不认。
 export function fileIds(text) {
-  return String(text ?? "").split("\n").map((s) => s.trim()).filter((s) => HISTORY_ID.test(s));
+  return String(text ?? "")
+    .split("\n")
+    .map((s) => s.trim())
+    .filter((s) => s !== HISTORY_POOL && HISTORY_ID.test(s));
 }
 
 // gone 里哪些该去问 Herdr 了。头一次要等满 GONE_MS(列表可能只是一时没读全);问过、Herdr 说

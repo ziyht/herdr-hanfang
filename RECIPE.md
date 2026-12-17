@@ -42,7 +42,7 @@
   branch-pr · branch-issue · hanfang-files) / status 28 → workspace-status-zh)];
   根字段 toast=toast-zh、terminal_menu=menu-zh、floating herdr-nvim-sync
 - 标签里的图标(hanfang-tabs/views/pane-icons.js):每个窗格一个,画法同侧栏轨道;普通终端一条命令
-  跑完后按成功/失败上色(不在焦点时),看过变灰——需要 shell 钩子 shell-status/(可选,`shell-status/install.sh`)
+  跑完后按成功/失败上色(不在焦点时),看过变灰,命令进行中侧栏/标签图标慢闪烁(连 Herdr 认不出的程序也算)——需要 shell 钩子 `shell/hanfang.zsh`(可选,`shell/install.sh`)
 - 移动标签页(hanfang-move):终端右键「移动标签页到空间…」把整个标签页(所有窗格和分屏)
   挪到同机器的其它空间,名字、分屏树、比例原样保留
 - 自制视图:hanfang-sidebar/views/rail.js「空间轨道」(紧凑侧栏,空间行 + 终端图标横排、

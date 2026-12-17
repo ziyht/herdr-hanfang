@@ -73,29 +73,45 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
      `hanfang-sidebar/title.js`(mod 之间不互相 import),改一边要改另一边。一行不能先用
      `AgentInfo.tab_name`:没起名的标签它就是序号。悬停空间行里的终端图标弹出的清单
      (`views/rail.js` 的 openTip,hanfang-tip 弹层)也按这条链:起过的标签名 > 会话标题 > 序号。
-     普通终端的命令结束状态:shell 钩子 `shell-status/hanfang-shell-status.zsh` 用 `hc label`
-     往终端上打 `hanfang.cmd=<run|ok|fail>:<毫秒时间戳>`,标签栏读 `terminals()[i].labels`;
-     「开始」前台写(保证顺序,约 20ms)、「结束」后台写;读的一方只认时间戳更新的。
-     成功用 `t.done`、失败用 `t.blocked`(与 agent 一致;catppuccin 主题里 done 是蓝色不是绿)。
-     钩子是可选项,装它要改 ~/.zshrc——`shell-status/install.sh`,**先问用户**;只支持 zsh、只管本机。
+     普通终端的命令开始/结束状态:shell 钩子 `shell/hanfang.zsh` 用 `hc label`
+     往终端上打 `hanfang.cmd=<run|ok|fail|end>:<毫秒时间戳>`,两处读 `terminals()[i].labels`:
+     标签栏(`hanfang-tabs/views/pane-icons.js` 的 `commandState`)按 ok/fail 给图标上成功/失败色——成功用
+     `t.done`、失败用 `t.blocked`(与 agent 一致;catppuccin 主题里 done 是蓝色不是绿),只认时间戳更新的;
+     侧栏(`hanfang-sidebar/cmd.js` 的 `commandRunning`,`views/rail.js` 的 chip)最新一条是 run 就让普通
+     shell 终端的图标慢闪烁。为什么需要:带特权的程序(`/usr/bin/top`)Herdr 读不到命令行,
+     `program` 回落成 shell,`running(p)` 判成没在跑。agent 终端不看这个标签(agent 整段会话都是一条
+     命令,标签会一直是 run)。`end` 是钩子装进每个新 shell 时后台报的,用来清掉 shell 被杀后留下的 run。
+     「开始」前台写(保证顺序,约 20ms)、「结束」后台写。
+     汉坊的 shell 钩子都在这一个文件里(命令历史 + 命令开始/结束状态),别再拆成第二个文件、第二行
+     ~/.zshrc(owner 要求放在一起);加新的 shell 钩子就加进这个文件,段落之间不能 `return`(文件还有下文)。
+     钩子是可选项,装它要改 ~/.zshrc——`shell/install.sh`,**先问用户**;只支持 zsh、只管本机。
      ~/.zshrc 那一行直接 source 仓库里的文件(约定位置下每台机器路径相同),不经 ~/.local/share 中转
    - `hanfang-move` 把整个标签页移到同机器的其它空间:直接改那台机器 core 的布局文档
      (`hc connect` 的 doc.get / doc.set,带版本号,被拒就重读再试),不用 park + hc label
      ——那条路 Herdr 认领时会把窗格压成等宽一行,分屏结构就没了。纯逻辑在 move.js,
      有单测 `node --test mods/hanfang-move/test/`;真实操作在 io.js
-   - 按终端保存命令历史(可选):`shell-history/hanfang-shell-history.zsh` 由 ~/.zshrc source,只在有
+   - 按终端保存命令历史(可选):在同一个钩子文件 `shell/hanfang.zsh` 的第一段,由 ~/.zshrc source,只在有
      `HC_TERMINAL_ID` 的终端里生效,把 `HISTFILE` 指到 `~/.local/state/herdr/hanfang-history/<终端编号>.hist`
-     (`incappendhistory`,关掉 `sharehistory`,每个终端最多 5 万条)。装它要改 ~/.zshrc——
-     `shell-history/install.sh`,**先问用户**;只支持 zsh、只管本机。装法照 `shell-status/` 那一套。
+     (`incappendhistory`,关掉 `sharehistory`,每个终端自己的文件最多 `SAVEHIST`=2000 条,内存里的
+     `HISTSIZE`=13000 要装得下公共历史 + 自己的)。装它要改 ~/.zshrc——
+     `shell/install.sh`,**先问用户**;只支持 zsh、只管本机(和命令开始/结束状态是同一次安装)。
      删历史文件在 `hanfang-resume` 常驻副本的 `dropHistory`(main.js):见过的本机终端从 `terminals()`
      里不见满 `GONE_MS`(30 秒)才去问 `hc get`,只有 `core.js` 的 `notFound` 认可(kind 是 `not_found`
      且 message 报的就是这个终端)才 `rm <目录>/<编号>.hist`,其它回答都不删。注意 mod 里拿到的 hc 报错是
      `code 3` + `stderr` 里的 JSON(命令行里是打在 stdout),`notFound` 两边都读。关掉标签后终端还留在
      Herdr 的已结束列表里(`hc ls --all`),`hc get` 查得到,所以关标签不删,`hc rm` 之后才删。要管的编号有
      两个来源:本机终端列表里出现过的,和目录里有文件的(启动时和之后每 `SWEEP_MS` 用 io.js 的 `historyFiles`
-     列一次,这样 Herdr 或 mod 没运行时留下来的文件也会被发现)。什么时候问由 `dueSince` 定:头一次等满
+     列一次,这样 Herdr 或 mod 没运行时留下来的文件也会被发现)。目录里还有公共历史
+     `<目录>/<HISTORY_POOL>.hist`(`_all.hist`),`fileIds` 把它滤掉,它永远不删。什么时候问由 `dueSince` 定:头一次等满
      `GONE_MS`,问过但终端还在的隔 `SWEEP_MS` 再问(不然已结束的终端每 5 秒问一次)。目录不存在或
      `XDG_STATE_HOME` 下的路径没建出来时什么都不做。
+     公共历史(钩子第 3 段,`HANFANG_HISTORY_POOL` = `<目录>/_all.hist`,上限 `HANFANG_POOL_KEEP` 行):
+     `_hanfang_pool_preexec` 把每条命令原样追加进去(多行的写成反斜杠换行;和上一条相同的不重复写;
+     不带时间戳——带时间戳的行在没开 `extendedhistory` 的 shell 里会被当成命令原文,不带的两种 shell 都读得对),
+     每 200 条数一次行数,超了上限 + 1000 就在后台 `tail -n` 截到上限。shell 启动时 `fc -R` 公共文件、
+     再 `fc -R` 自己的文件,所以内存里自己的在最后 = 上方向键先翻到(zsh 自己那套读文件的在这之后,重复的
+     行不会再进一遍)。读内存只做一次(`HANFANG_POOL_LOADED`),手动 source ~/.zshrc 不会读出第二份。
+     文件不存在时才导入一次 `~/.zsh_history` 最近的命令(去掉时间戳前缀)。
    - `hanfang-resume` 会话恢复:core 重启丢了 holder / holder 崩溃 / 机器重启后,终端会被重建成
      空 shell,agent 的会话就断了。三层:① agent 把会话 id 打到终端标签 `hanfang.session=<agent>:<id>`
      (`resume-hooks/`:Claude 和 Codex 的 SessionStart hook;Hermes、pi 自己上报 OSC 7577,由 core 原生恢复,

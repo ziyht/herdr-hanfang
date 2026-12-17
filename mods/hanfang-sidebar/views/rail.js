@@ -7,6 +7,7 @@ import { spaces, machines, panes, agents, terminals, run, openOverlay, closeOver
 import { PRStatusObserver, prPlaceKey, prAppearance } from "../git/pr-status.js";
 import { effectiveTags, loadTags, loadFilter, saveFilter, matches, matchesUnder, pruneOrphans, saveTags } from "../tags.js";
 import { usableTitle, cleanTitle } from "../title.js";
+import { commandRunning } from "../cmd.js";
 import { TagChip, TagRow, openTagPicker } from "./tag-ui.js";
 import { NotesButton } from "./machine-notes.js";
 import { openMachineCard } from "./machine-card.js";
@@ -759,12 +760,23 @@ export default class Rail extends View {
     });
   }
 
+  // 终端标签表(地址 → labels)。终端列表要向 Herdr 取全量,几十个图标各取一遍会把重绘拖过
+  // Herdr 的时限(界面报 could not be re-rendered: interrupted),所以每次重绘只取一遍,见 render()。
+  cmdLabels() {
+    if (!this.labels) this.labels = new Map(terminals().map((x) => [x.address, x.labels]));
+    return this.labels;
+  }
+
   // 一个终端的图标块:运行中变黄慢闪烁;其余状态着状态色;
   // 不可着色的图片图标加状态角点。
   chip(p, t, all = null) {
     // hermes:会话记录驱动状态(working=黄闪)与上下文占比;其余走通用逻辑。
     const rec = isHermes(p) ? this.hermesRec(p) : null;
-    const busy = rec ? rec.state === "working" : running(p);
+    let busy = rec ? rec.state === "working" : running(p);
+    // Herdr 认不出前台程序时(带特权的 top 等)按 shell 处理,上面判成没在跑。普通 shell 终端再看
+    // 钩子(shell/hanfang.zsh)打的标签:它说命令在跑就是在跑。agent 不看它——agent 整段会话都是
+    // 一条命令,标签会一直是 run,状态只认 agent 自己报的。
+    if (!busy && !rec && p.program?.shell && !p.program?.agent) busy = commandRunning(this.cmdLabels().get(p.terminal));
     // 有效状态:hermes 用会话记录(done 被盯着看时按原生语义转 idle),其余用面板状态。
     let eff = rec ? (HERMES_STATE[rec.state] ?? p.status) : p.status;
     if (eff === "done" && p.focused) eff = "idle";
@@ -1100,6 +1112,8 @@ export default class Rail extends View {
     // 弹层里改了筛选要立刻反映:每次渲染从 shared 读一次。
     const live = loadFilter({ shared, setShared });
     if (JSON.stringify(live) !== JSON.stringify(this.filter)) this.filter = live;
+    // 终端标签表每次重绘重新取(只在有普通 shell 终端需要时才取,见 cmdLabels())。
+    this.labels = null;
     // 折叠状态同理:机器卡片的「折叠分组」改的是同一份存储,这里每次渲染跟着读。
     this.foldedMachines = loadFolded({ shared, setShared });
     return v_flex()

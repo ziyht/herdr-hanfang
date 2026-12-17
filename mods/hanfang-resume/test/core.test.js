@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseLabel, commandFor, kindOf, reconcile, LABEL, CLAIM_MS, sent, dshUnlabelled, appOf, notFound, missingSince, dueSince, fileIds, GONE_MS, SWEEP_MS, HISTORY_ID } from "../core.js";
+import { parseLabel, commandFor, kindOf, reconcile, LABEL, CLAIM_MS, sent, dshUnlabelled, appOf, notFound, missingSince, dueSince, fileIds, GONE_MS, SWEEP_MS, HISTORY_ID, HISTORY_POOL } from "../core.js";
 import { claudeSlug, claudeTitle, codexMeta, codexTitle, clean, clip, ago, padSlug, messageTitle, dshTitle } from "../sessions.js";
 
 const ID = "0f91622b-3f1a-43ee-a571-ae807299517a";
@@ -185,10 +185,12 @@ test("历史文件:终端不见满 30 秒才会去确认,回来过就重新计�
   assert.equal(HISTORY_ID.test("t42"), true);
   assert.equal(HISTORY_ID.test("../x"), false);
   assert.equal(HISTORY_ID.test(""), false);
+  assert.equal(HISTORY_POOL, "_all");
 });
 
 test("history files: listed ids only, asked once gone long enough, re-asked after a sweep", () => {
   assert.deepEqual(fileIds("t42\n t5g \nbad name\n../x\n\n"), ["t42", "t5g"]);
+  assert.deepEqual(fileIds("t42\n_all\n t_all \n"), ["t42", "t_all"]);
   assert.deepEqual(fileIds(""), []);
   assert.deepEqual(fileIds(undefined), []);
   assert.equal(SWEEP_MS, 600000);
