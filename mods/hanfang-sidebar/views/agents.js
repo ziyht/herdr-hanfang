@@ -389,7 +389,8 @@ export class Agents {
           .min_h(0)
           .px(view.collapsed ? 0 : 8)
           .overflow_y_scrollbar()
-          .mode("always")
+          // 滚动条只在滚动时出现,停下后自动淡出(原来是「一直显示」)。
+          .mode("scrolling")
           .children(rows),
       )
       .when(view.collapsed, (el) => el.child(this.expandRow(t)));

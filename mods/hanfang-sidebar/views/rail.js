@@ -1133,7 +1133,8 @@ export default class Rail extends View {
           .pt(4)
           .pb(10)
           .overflow_y_scrollbar()
-          .mode("always")
+          // 滚动条只在滚动时出现,停下后自动淡出(原来是「一直显示」)。
+          .mode("scrolling")
           // 记下主体宽度:行里的标签按它算能放下几个。宽度变了(拖动侧栏)就重画。
           .on_size_change((size, cx) => {
             if (size.width > 0 && size.width !== this.width) {

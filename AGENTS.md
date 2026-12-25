@@ -89,6 +89,9 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
      汉坊的 shell 钩子都在这一个文件里(命令历史 + 命令开始/结束状态),别再拆成第二个文件、第二行
      ~/.zshrc(owner 要求放在一起);加新的 shell 钩子就加进这个文件,段落之间不能 `return`(文件还有下文)。
      钩子是可选项,装它要改 ~/.zshrc——`shell/install.sh`,**先问用户**;只支持 zsh、只管本机。
+   - 侧栏滚动条(`hanfang-sidebar` 的 `views/rail.js`、`views/agents.js`):`mode("scrolling")`,只在滚动时出现、
+     停下后自动淡出。Herdr 自带滚动条的 `.mode()` 只有「何时显示」一个选项,形状(圆角、粗细)和颜色没有接口,
+     要圆角只能关掉自带滚动条自己画(owner 决定先不做)。别改回 `"always"`。
      ~/.zshrc 那一行直接 source 仓库里的文件(约定位置下每台机器路径相同),不经 ~/.local/share 中转
    - `hanfang-move` 把整个标签页移到同机器的其它空间:直接改那台机器 core 的布局文档
      (`hc connect` 的 doc.get / doc.set,带版本号,被拒就重读再试),不用 park + hc label
