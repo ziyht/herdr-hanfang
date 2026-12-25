@@ -77,6 +77,10 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
      往终端上打 `hanfang.cmd=<run|ok|fail|end>:<毫秒时间戳>`,两处读 `terminals()[i].labels`:
      标签栏(`hanfang-tabs/views/pane-icons.js` 的 `commandState`)按 ok/fail 给图标上成功/失败色——成功用
      `t.done`、失败用 `t.blocked`(与 agent 一致;catppuccin 主题里 done 是蓝色不是绿),只认时间戳更新的;
+   - 面板(mod 窗格)的图标:标签栏(`hanfang-tabs/views/pane-icons.js` 的 `paneIcon`)读共享状态 `mod-icons`
+     (mod 名 → svg 路径),一般由各 mod 自己发布。社区复制的 file-editor、file-explorer、git-panel、
+     git-diff 不发布,由标签栏替它们发布(`hanfang-tabs/mod-icons.js` 的 `MOD_ICONS`,图标在 `hanfang-tabs/icons/`,
+     要用 `stroke="currentColor"` 的线条 svg 才着得上状态色)。新增面板没登记就会显示成「?」。
      侧栏(`hanfang-sidebar/cmd.js` 的 `commandRunning`,`views/rail.js` 的 chip)最新一条是 run 就让普通
      shell 终端的图标慢闪烁。为什么需要:带特权的程序(`/usr/bin/top`)Herdr 读不到命令行,
      `program` 回落成 shell,`running(p)` 判成没在跑。agent 终端不看这个标签(agent 整段会话都是一条

@@ -18,6 +18,7 @@ import { arrangementMethods } from "./views/arrangement.js";
 import { dragMethods, DRAG_KEY, DRAG_TIMEOUT_MS } from "./views/drags.js";
 import { tabBarMethods } from "./views/tab-bar.js";
 import { paneIconMethods } from "./views/pane-icons.js";
+import { MOD_ICONS } from "./mod-icons.js";
 import { menuMethods } from "./views/menu.js";
 
 // Preferences a person may change in the installed mod.json under `settings`.
@@ -51,6 +52,9 @@ class Tabs extends View {
   }
 
   init(_props, cx) {
+    // 编辑器、文件、变更、差异四个面板的图标(mod-icons.js)。菜单弹层是本 mod 的另一份副本,也会走到
+    // 这里:往同一张表里合并,重复发布没有关系。
+    setShared("mod-icons", { ...(shared("mod-icons") ?? {}), ...MOD_ICONS });
     this.settings = DEFAULT_SETTINGS;
     cx.spawn(async (cx) => {
       const { settings, problems } = await loadSettings("hanfang-tabs", DEFAULT_SETTINGS);
