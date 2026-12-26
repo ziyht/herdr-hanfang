@@ -67,7 +67,6 @@
   "No reviewers yet.": "还没有审阅者。",
   "Ask ${reviewer.login} to review again": "请 ${reviewer.login} 再次审阅",
   "Asked ${reviewer} to review again.": "已请 ${reviewer} 再次审阅。",
-  "\"REQUESTED\"": "\"已请求\"",
   "No checks reported.": "没有检查报告。",
   "Fix with agent": "让 agent 修复",
   "View on GitHub": "在 GitHub 上查看",

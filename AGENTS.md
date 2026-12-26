@@ -146,6 +146,12 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
   失效(已知 bug),用绝对路径
 - 布局块的显示/隐藏状态存 `layouts/.state/`,不在布局文件里——查 hidden 去
   `.state`;`herdr-app do layout.show --id <块id>` 恢复
+- `zh-mods-patch/dicts` 里只能放界面文案:它是对源码的整词替换,程序逻辑里比较的值(如 GitHub 审阅状态
+  `"REQUESTED"`)不能翻译,否则判断永远不成立。`apply.py` 的 `--restore` 只接受合法的 mod 名
+- 拼给 shell 的命令,路径、文件名、正则一律用参数传(`sh -c '… "$1" "$2"' sh <参数>`),不要拼进命令字符串;
+  例子见 `hanfang-sidebar/views/subagents.js`
+- Windows:汉坊只在 macOS 上验证,支持范围写在 `README.md` 的「Windows 支持范围」一节;新写的东西不要依赖
+  macOS 专有命令(`chflags`、`osascript`、`rm -rf` 之类),实在避不开就在那一节里写明
 
 ## Hermes↔Herdr 集成要点(hermes-bridge/)
 

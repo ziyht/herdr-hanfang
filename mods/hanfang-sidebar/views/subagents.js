@@ -10,11 +10,14 @@
 //     "max_age_min": 240 }                          // 只认这么多分钟内动过的日志
 // 接新工具(Claude Code / Codex …)只加 JSON,不动代码。
 import { View } from "gpui-kit";
-import { exec, home, readTextFile } from "herdr";
+import { exec, appHome, home, readTextFile } from "herdr";
 
 const POLL_MS = 5000;
 const NAME_MAX = 18;
 const MAX_OPEN = 4; // 同时最多几个子代理窗格,防失控
+
+// 只认最近多少分钟内动过的日志:适配器没写、或写的不是正整数,就按 240。
+const maxAge = (a) => (Number.isFinite(Number(a.max_age_min)) && Number(a.max_age_min) >= 1 ? Math.floor(Number(a.max_age_min)) : 240);
 
 // 调试:写 /tmp/subwatch.log(临时;验证通过后可删)
 let DBG = false; // 排障时改 true,日志写 /tmp/subwatch.log
@@ -37,15 +40,20 @@ export default class SubagentPanes extends View {
   async loadAdapters(cx) {
     cx.spawn(async (cx) => {
       try {
-        const dir = `${home()}/.config/herdr-app/mods/hanfang-sidebar/adapters`;
-        const ls = await exec("sh", ["-c", `ls '${dir}'/*.json 2>/dev/null`]);
+        const dir = `${appHome()}/mods/hanfang-sidebar/adapters`;
+        const ls = await exec("sh", ["-c", 'ls "$1"/*.json 2>/dev/null', "subagents", dir]);
         const files = String(ls?.stdout ?? "").split("\n").filter(Boolean);
         const out = [];
         for (const f of files) {
           try {
             const raw = await readTextFile(f);
             const a = JSON.parse(raw);
-            if (a && a.id && a.root && a.pattern && a.done) out.push(a);
+            // 四个必填字段都得是非空字符串;root、pattern、done 会交给 shell 和正则用,别的类型一律不收。
+            const text = (v) => typeof v === "string" && v.trim().length > 0;
+            if (a && text(a.id) && text(a.root) && text(a.pattern) && text(a.done)) {
+              // 目录写成「~/…」时在这里展开成实际的家目录:目录是按参数传给 shell 的,shell 不会再展开它。
+              out.push({ ...a, root: a.root.replace(/^~(?=\/|$)/, home()) });
+            }
           } catch { /* 坏适配器:跳过 */ }
         }
         dbg(`adapters=${out.length} from ${files.length} files`);
@@ -84,19 +92,20 @@ export default class SubagentPanes extends View {
     });
   }
 
+  // 目录、文件名、文件模式一律用参数传给 shell($1、$2…),不拼进命令里:文件名里带引号或 $ 也不会被执行。
+  // 适配器里的字段按类型核对过才用(见 loadAdapters)。
   async freshLogs(a) {
-    const cmd = `find ${a.root} -name '${a.pattern}' -mmin -${a.max_age_min ?? 240} 2>/dev/null | head -40`;
-    const r = await exec("sh", ["-c", cmd]).catch(() => null);
+    const r = await exec("sh", ["-c", 'find "$1" -name "$2" -mmin "-$3" 2>/dev/null | head -40', "subagents", a.root, a.pattern, maxAge(a)]).catch(() => null);
     return String(r?.stdout ?? "").split("\n").filter(Boolean);
   }
 
   async head(file) {
-    const r = await exec("sh", ["-c", `head -8 '${file}' 2>/dev/null`]).catch(() => null);
+    const r = await exec("sh", ["-c", 'head -8 "$1" 2>/dev/null', "subagents", file]).catch(() => null);
     return String(r?.stdout ?? "");
   }
 
   async isDone(a, file) {
-    const r = await exec("sh", ["-c", `tail -4 '${file}' 2>/dev/null`]).catch(() => null);
+    const r = await exec("sh", ["-c", 'tail -4 "$1" 2>/dev/null', "subagents", file]).catch(() => null);
     try { return new RegExp(a.done).test(String(r?.stdout ?? "")); } catch { return false; }
   }
 
@@ -118,20 +127,22 @@ export default class SubagentPanes extends View {
       }
     } catch { /* 名字取不到就用 id */ }
     // 只读尾随;见到结束标记自行收尾,漏关也不会永远挂着
-    const app = a.app || a.id; // 以该 agent 身份上报状态(OSC 7501),窗格才有图标/状态
+    // 状态里报的 agent 名只认字母、数字、下划线和连字符,它会写进窗格脚本的文字里。
+    const app = /^[A-Za-z0-9_-]+$/.test(String(a.app ?? "")) ? a.app : /^[A-Za-z0-9_-]+$/.test(String(a.id)) ? a.id : "subagent";
+    // 文件路径和结束标记同样走参数:在双引号里引用($1、$2),不会被 shell 展开或执行。
     const loop = `printf '\\033]7501;state=working:app=${app}\\033\\\\' > /dev/tty 2>/dev/null\n` +
-      `f='${file}'\n` +
+      `f="$1"\n` +
       `tail -n +1 -F "$f" &\n` +
       `t=$!\n` +
       `while kill -0 $t 2>/dev/null; do\n` +
-      `  grep -Eq ${JSON.stringify(a.done)} "$f" && break\n` +
+      `  grep -Eq -- "$2" "$f" && break\n` +
       `  sleep 2\n` +
       `done\n` +
       `sleep 2\n kill $t 2>/dev/null\n` +
       `printf '\\033]7501;state=done:app=${app}\\033\\\\' > /dev/tty 2>/dev/null\n` +
       `echo ''\n echo '── 子代理已结束 ──'\n`;
     const resp = await exec("herdr-app", ["do", "pane.split", "--direction", "right",
-      "--argv", JSON.stringify(["/bin/sh", "-c", loop])]).catch(() => null);
+      "--argv", JSON.stringify(["/bin/sh", "-c", loop, "subagent", file, a.done])]).catch(() => null);
     let pane = null;
     try { pane = JSON.parse(String(resp?.stdout ?? "")).pane ?? null; } catch { /* 失败静默 */ }
     dbg(`split file=${file} pane=${pane} resp=${String(resp?.stdout ?? resp?.error ?? "").slice(0,80)}`);

@@ -64,7 +64,7 @@ def restore_mod(mod):
     if not os.path.exists(pris):
         print(f"  {mod}: 没有快照，无法还原"); return False
     dest = os.path.join(MODS, mod)
-    subprocess.run(["rm", "-rf", dest], check=True)
+    shutil.rmtree(dest)  # 不用 rm -rf：Windows 没有 rm
     shutil.copytree(pris, dest)
     print(f"  {mod}: 已还原为快照版本（若 mod 已升级，建议重装后再 apply）")
     return True
@@ -76,6 +76,10 @@ def main():
         mode = {"--restore": "restore", "--status": "status"}[args[0]]
         args = args[1:]
     mods = args or [f[:-5] for f in os.listdir(os.path.join(HERE, "dicts")) if f.endswith(".json")]
+    # 只认 mod 目录名能用的字符：名字会被拼进路径，否则 "../x" 会操作到 mods 之外的地方
+    for m in mods:
+        if not all(c.isalnum() or c in "._-" for c in m) or m.startswith("."):
+            print(f"  {m}: 不是合法的 mod 名，跳过"); sys.exit(1)
     print(f"zh-mods-patch: {mode} [{' '.join(mods) if mods else '全部'}]")
     for m in mods:
         if mode == "apply":

@@ -223,6 +223,29 @@ osascript -e 'quit app "Herdr"'; sleep 3; open -a Herdr
 `apply.sh --status` 随时查看九个文件的锁定状态,`--restore` 一键回滚英文。
 译文与 0.1.21 源码逐行对齐,升级后需重新移植再 apply。
 
+## Windows 支持范围
+
+汉坊主要在 macOS 上开发和验证,Windows 没有官方支持。下面是按代码核对的现状("Windows 上的实测"
+来自 issue #1,一台 Windows 11、Herdr 0.1.21 的机器):
+
+| 部分 | Windows 上的情况 |
+|---|---|
+| `hanfang` 布局、汉坊自己的 mod、`-zh` 文案、`zh-mods-patch` 字典汉化 | 可用(Windows 上实测:29 个 mod 逐个 `herdr-app check` 全部通过,切换到 `hanfang` 布局后状态里没有报错) |
+| `install.sh` | 跑不了:需要 bash、`rsync`、符号链接和 `python3`。目前的做法是照着它的步骤用 PowerShell 手动复制安装(见下) |
+| 界面汉化 `zh-patch` | 仅 macOS:它靠 macOS 专有的文件锁定命令防止 Herdr 启动时覆盖,Windows 上文件锁不住。设置页、命令面板、欢迎页、反馈页、更新说明和确认/输入/帮助弹窗保持英文 |
+| PR 面板(`branch-pr`)、议题面板(`branch-issue`) | 不可用:它们带的辅助程序是 macOS(arm64)版,Windows 上无法运行 |
+| `herdr-nvim` | 只在它当初安装的那台机器上可用:启动脚本里写的是那台机器的路径。要换机器需要重跑它自己的安装 |
+| 依赖 `sh` 的功能 | 一部分不可用:Git for Windows 自带 `sh`,但默认不在 PATH 里。变更面板(`git-panel`)会自己去找它;其他直接调用 `sh` 的地方(机器列表、移动标签、恢复会话、子代理窗格、旧文件面板,以及社区来的编辑器预览、文件面板的外部程序、nvim 文件树)在 Windows 上会报找不到程序 |
+| 快捷键 | 未验证:键位表里写的是 `cmd-*`,Herdr 在 Windows 上是否把它当作 Ctrl 还没有确认 |
+
+手动安装的步骤和 `install.sh` 相同:把 `install.sh` 里列出的汉坊自己的 mod、`layouts/hanfang.json`、`programs.json`、
+`my-icons` 和主题链接到 `%USERPROFILE%\.config\herdr-app` 下对应的位置(Windows 上建符号链接需要开发者模式或管理员权限,
+做不到就复制);社区的 mod 原样复制到 `mods` 下,再运行 `python3 zh-mods-patch/apply.py` 打汉化补丁;最后运行
+`herdr-app do layout.switch --name hanfang`。
+
+**已知但不打算在 Windows 上处理的地方**:旧文件面板 `hanfang-files` 在没有 `trash` 命令的系统上会把文件直接删除,
+而确认框写的是「移到废纸篓」。汉坊布局已经不用这个面板(文件树用的是 `file-explorer`),请不要手动打开它。
+
 ## 升级
 
 Herdr 升级后,把每个 `mods/<name>-zh` 与新版 `mods/<name>` 逐对 diff,
