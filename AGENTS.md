@@ -1,6 +1,6 @@
 # AGENTS.md — 汉坊仓库工作须知
 
-给在本仓库干活的 agent(任何品牌)。人读 README.md,复刻看 RECIPE.md;这里是**协作规则与坑**。
+给在本仓库干活的 agent(任何品牌)。人读 README.md,功能的细节在 FEATURES.md,复刻看 RECIPE.md;这里是**协作规则与坑**。README 只写每个功能做什么,边界情况和限制写进 FEATURES.md。
 
 ## 这是什么
 
@@ -133,6 +133,16 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
      几个踩过的坑:cx.timer 回调里起的任务在回调返回后就被收走,所以常驻循环用 init 里的
      `cx.spawn`;终端重建途中 `pid` 是空的;`hc send` 失败时退出码也可能是 0,要看 stdout
      (`core.js` 的 `sent`);mod 里的 `fs` 没有 stat/open,读会话文件走 `exec`。
+
+## 安装时的注意(给代装的 agent)
+
+- Hermes 状态桥**先检测、必询问**。检测三项:`ls ~/.hermes/agent-hooks/herdr-status.py`、
+  `hermes hooks list | grep herdr`、`grep 7501 ~/.local/bin/hermes`。有缺项时向用户说明「未装则 hermes 终端
+  只显示普通图标;安装会写 `~/.hermes/config.yaml` 的 hooks 注册并跑一次授权」,由用户选择装或不装;
+  三项齐全则跳过。不得当作普通可选依赖默默略过。
+- `zh-mods-patch` 按字典就地修改已安装社区 mod 的文案(幂等,pristine/ 快照自动生成,`--restore` 可还原)。
+- `zh-patch` 会原地替换并锁定应用自带的 9 个界面文件。执行前先 `herdr-app --version` 确认目标机是 0.1.21
+  (译文按此版本逐行对齐),并向用户说明操作与回滚方式。
 
 ## 硬规则
 
