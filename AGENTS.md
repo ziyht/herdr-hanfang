@@ -1,6 +1,6 @@
 # AGENTS.md — 汉坊仓库工作须知
 
-给在本仓库干活的 agent(任何品牌)。人读 README.md,功能的细节在 FEATURES.md,复刻看 RECIPE.md;这里是**协作规则与坑**。README 只写每个功能做什么,边界情况和限制写进 FEATURES.md。
+给在本仓库干活的 agent(任何品牌)。人读 README.md,功能的细节在 FEATURES.md,各部分的构成和升级移植的步骤看 RECIPE.md;这里是**协作规则与坑**。README 只写每个功能做什么,边界情况和限制写进 FEATURES.md。
 
 ## 这是什么
 
