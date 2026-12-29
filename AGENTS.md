@@ -16,6 +16,10 @@ zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合
 由 install.sh 每次从仓库同步到现场,只有 pristine/ 快照是现场自己的),
 **只有这些才有"两边同步"**,改完现场记得拷回仓库。keys.json 由 install.sh 第 3 步
 只合并一条 `cmd-p → mod.open:picker-zh`(Herdr 默认值或缺失时才写,自定义绑定不覆盖)。
+install.sh 第 5 步只读检查 zh-patch(装过才检查):记录的译文版本 ≠ Herdr 版本、或本机的界面文件
+和仓库 `zh-patch/zh/` 不一致时提醒并给出更新命令,**不代为应用或还原**(那要改应用自带的文件,由用户决定);
+2026-12-29 加,起因是 0.1.21 的译文移植好后一直没装到本机。目标文件清单从 `zh-patch/apply.sh` 的
+TARGETS 里解析,不要在 install.sh 里另抄一份。
 
 ## 四层架构(改动前先定位你要动的层)
 

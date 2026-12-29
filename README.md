@@ -44,6 +44,7 @@ git clone https://github.com/ziyht/herdr-hanfang.git ~/.config/herdr-app/hanfang
 
 - **仓库放在 `~/.config/herdr-app/hanfang`**。汉坊自己的布局和 mod 用符号链接接进 Herdr,改仓库里的文件就是改运行中的配置。放到别处也能装,但符号链接记的是绝对路径,装好后仓库不能再挪;挪了要重跑 `install.sh`。
 - **`install.sh` 可以重复运行**。它只补缺失的部分和断掉的链接。
+- **`install.sh` 最后会检查界面汉化**。装过 `zh-patch` 的话,如果译文比 Herdr 的版本旧,或者本机的界面文件和仓库里的译文不一致,它会给出提醒和更新命令。它只提醒,不会替你修改。
 - **社区的 mod 是拷贝**,安装时用字典把界面文字换成中文。
 
 ### 可选部分

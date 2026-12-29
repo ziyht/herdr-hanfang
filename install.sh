@@ -94,4 +94,30 @@ for m in "${OWN_MODS[@]}" "${COMMUNITY_MODS[@]}"; do
 done
 echo "check: $ok/$((ok+fail)) 通过"
 herdr-app do layout.switch --name hanfang >/dev/null 2>&1 || true
+
+echo "== 5 界面汉化(zh-patch)检查 =="
+# zh-patch 是可选项,没装过就不检查。这里只提醒:应用和锁定界面文件要改 Herdr 自带的文件,
+# 得由用户决定,安装器不代劳(做法见 zh-patch/apply.sh)。
+ZP="$APP/zh-patch"
+if [ -f "$ZP/apply.sh" ] && [ -e "$ZP/.applied-version" ]; then
+  ZUPDATE="cp -R \"$HERE/zh-patch\" \"$APP/\" && bash \"$ZP/apply.sh\" --restore && bash \"$ZP/apply.sh\",然后重启 Herdr"
+  ZVER="$(herdr-app --version 2>/dev/null | awk '{print $NF}')"
+  ZMARK="$(cat "$ZP/.applied-version" 2>/dev/null || true)"
+  if [ -n "$ZVER" ] && [ "$ZVER" != "$ZMARK" ]; then
+    echo "  ⚠️ 界面汉化还是 $ZMARK 的译文,Herdr 已是 $ZVER:设置页等可能缺新选项"
+    echo "     更新: $ZUPDATE"
+  fi
+  # 版本对得上,还要看本机的界面文件和仓库里的译文是否一致:译文改过、或被 Herdr 写回英文,都会不一致。
+  # 目标文件清单直接取自 zh-patch/apply.sh,这里不另抄一份。
+  ZDIFF=0
+  while IFS='|' read -r zn zt; do
+    [ -n "$zt" ] || continue
+    if [ -e "$APP/$zt" ] && ! cmp -s "$APP/$zt" "$HERE/zh-patch/zh/$zn.js"; then ZDIFF=$((ZDIFF+1)); fi
+  done <<<"$(sed -n 's/^[[:space:]]*"\([a-z]*\)|\([^"]*\)".*/\1|\2/p' "$HERE/zh-patch/apply.sh")"
+  if [ "$ZDIFF" -gt 0 ]; then
+    echo "  ⚠️ 有 $ZDIFF 个界面文件和仓库里的译文不一致(仓库的译文更新过,或中文被覆盖回英文)"
+    echo "     更新: $ZUPDATE"
+  fi
+fi
+
 echo "完成。可选后续:第三步 zh-patch(原生界面)、第四步 hermes-bridge(见 README)、herdr-nvim 键位(见 README)。"
