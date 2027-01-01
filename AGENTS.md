@@ -66,6 +66,23 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
      每次 `render()` 用 `cardStyle()` 算一次;单测 `test/railcolors.test.js` 检查深色、浅色主题下相邻色块都分得开,
      改配色要让它继续通过。没选中的空间三块底色都很淡,选中(强调色)和悬停(更淡的强调色)都只换标题行的底色;`test/railcolors.test.js` 里写死了 ink、paper 下的实际色值,改配色要一起改。拖动排序时的落点线是唯一还会出现的线条。
      终端图标靠 `flex_wrap` 自然换行,没有自己估算一行放几个,别再加。
+   - `hanfang-sidebar` 空间里的终端图标按目录分组:规则在不 import herdr 的 `termgroups.js`(`groupPanes` 建目录树并
+     合并单链、折叠状态 `loadDirFold` / `dirOpen` / `toggleDirFold` / `pruneDirFold`,存共享状态 `rail.term.dirs.folded`),
+     单测 `test/termgroups.test.js`。`views/rail.js` 的 `termGroups` 每个空间存一份分组快照,只在「安静」时按新目录重排
+     (鼠标不在该空间色块上、没在拖动、没有终端在运行),成员增减时立刻重排;窗格目录每帧只取一次(`paneList`,
+     `render()` 开头清空),别在分组或图标里再调 `panes()`。`paneBusy` 是图标状态和换组时机共用的「是否在运行」判断。
+     分组标题行(`groupHead`)没有底色和线条,不要再加色块。
+   - `hanfang-sidebar` 分组标题上的 git 分支:解析在不 import herdr 的 `githead.js`(`parseHead` 读 `.git/HEAD`,
+     `gitdirPath` 解析 worktree 的 `.git` 文件,`branchOf` 从目录往上找到仓库根,`branchLabel` 决定显示的字,游离 HEAD 显示
+     提交号前 7 位;单测 `test/githead.test.js`)。只用 Herdr 的 `readTextFile` 读文件,不启动 git。结果记在
+     `views/rail.js` 的 `this.git`(「机器|目录 → 分支」,null 是查过了、不是仓库),由 `refreshBranches` 填:画的时候不读文件,
+     图标区里出现没有记录的目录时(`gitDirty`)下一秒补查,窗口看得见时每 5 秒重读一遍,看不见时不定时重读。两个在 Herdr 里
+     踩过的坑:读它的常驻循环必须在 `init` 里用 `cx.spawn` 启动,在 `cx.timer` 回调里起的读完之前就被收走;超时定时器用
+     `cx.timer.after`(`githead.js` 的 `sleepOf` / `readIn`),mod 运行时里调用 `clearTimeout` 会抛错,抛错后别让「正在读」的标记
+     一直留着。`init` 里直接读没有用(那时 `spaces()`、`panes()` 还是空的)。
+     分支图标和分支名(`branchTag`)只是标注:点击不冒泡,免得触发行上的折叠或拖动;
+     只有一个目录的空间(`root.single`)没有标题,分支画在图标行末尾(`chips`)。悬停清单的目录名一行同样带分支(`hanfang-tip`
+     的 `header`,取 `l.branch`、悬停看 `l.full`)。
    - `hanfang-sidebar` 机器头和空间行的用户标签:按行里剩余的宽度决定画几个,放不下的折成「+N」。
      宽度取轨道主体 `rail-body` 的 `on_size_change`,估算在 `tagfit.js`(不 import herdr,单测在同一目录);
      空间标题行的左右外边距 `TAG_FIXED.space` 里按 `CARD.margin`、`CARD.pad` 同样的数算(改一处要改另一处);
@@ -107,6 +124,8 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
      `hanfang-sidebar/title.js`(mod 之间不互相 import),改一边要改另一边。一行不能先用
      `AgentInfo.tab_name`:没起名的标签它就是序号。悬停空间行里的终端图标弹出的清单
      (`views/rail.js` 的 openTip,hanfang-tip 弹层)也按这条链:起过的标签名 > 会话标题 > 序号。
+     清单按目录分段和图标区共用同一棵树(`termgroups.js` 的 `tipSections`;`chips` 把根一路传到 `chip` 的 `tipHover`),
+     目录名那一行是 `lines` 里 `head: true` 的项,由 `mods/hanfang-tip/main.js` 画成一行灰字,长路径用 `middleTrim` 省略。
      普通终端的命令开始/结束状态:shell 钩子 `shell/hanfang.zsh` 用 `hc label`
      往终端上打 `hanfang.cmd=<run|ok|fail|end>:<毫秒时间戳>`,两处读 `terminals()[i].labels`:
      标签栏(`hanfang-tabs/views/pane-icons.js` 的 `commandState`)按 ok/fail 给图标上成功/失败色——成功用
