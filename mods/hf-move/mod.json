@@ -1,6 +1,7 @@
 {
   "place": "none",
   "title": "汉坊·移动标签页",
+  "version": "1.0.0",
   "overlay": {
     "kind": "popup",
     "width": 300,

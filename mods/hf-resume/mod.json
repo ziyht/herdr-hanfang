@@ -1,6 +1,7 @@
 {
   "place": "none",
   "title": "汉坊·恢复会话",
+  "version": "1.0.0",
   "overlay": { "kind": "popup", "width": 520, "height": 400 },
   "palette": [
     {

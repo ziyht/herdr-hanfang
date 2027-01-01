@@ -1,10 +1,11 @@
 {
   "place": "none",
   "title": "汉坊·配置页",
+  "version": "1.3.0",
   "overlay": {
     "kind": "dialog",
-    "width": 660,
-    "height": 560
+    "width": 780,
+    "height": 620
   },
   "palette": [
     {

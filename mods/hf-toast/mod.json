@@ -1,4 +1,5 @@
 {
+  "version": "1.0.0",
   "place": "none",
   "cloned_from": {
     "name": "toast",

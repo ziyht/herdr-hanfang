@@ -27,10 +27,16 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
 2. **`hf-*` 翻译族** — shipped mod 的中克隆(hf-menu 等),按 0.1.21 源码逐行对齐
 3. **zh-mods-patch 字典** — 社区 mod 英文底版 + dicts/*.json 就地替换;
    **不变量:`pristine/<mod>` + dict == 现场 mod**,任何改动后必须复核
-4. **hanfang- 自制/分叉族** — 我们自己的东西,一律 `hanfang-` 前缀:
+4. **hf- 自制/分叉族** — 我们自己的东西,一律 `hf-` 前缀:
    - `hf-settings` 配置页(2027-01-01):入口是侧栏页脚「设置」旁边的「汉坊」(按钮画在 `hf-workspace-chrome/main.js` 的页脚里,
      只有这个 mod 有页脚;点它 `run("mod.open", { name: "hf-settings" })`),窗口是 mod.json 里
-     `overlay.kind = "dialog"` 的弹层,Esc / 点窗口外由 Herdr 负责。第一阶段的 20 项见 FEATURES.md 的「配置页」。
+     `overlay.kind = "dialog"` 的弹层(mod.json 里写的是 780 × 620),Esc / 点窗口外由 Herdr 负责。
+     界面是「左栏 + 右栏」:左栏四个分类(侧栏、标签栏、会话恢复、mods),右栏顶上一个搜索框,
+     按 `/` 聚焦,Esc 先清空搜索、再按一次才关窗口;底下是底栏(和默认值不同的项数、「全部恢复默认」)。
+     每一项的含义见 FEATURES.md 的「配置页」。文件分工:
+     - `main.js` 只管画面;`layout.js`(不 import herdr)管分组、每张卡片标题旁的摘要、变暗的原因文案、
+       搜索过滤和「和默认值不同」的计数,**分组信息只写在这里,不写进 `prefs.js`**;
+       控制这一类的逻辑要改,先改 `layout.js` 并补 `test/layout.test.js`。
      设置的读写规则:
      - 所有设置放在共享状态的**一个键** `hanfang.settings`;纯逻辑在 `mods/hf-settings/prefs.js`(不 import herdr):
        `loadPrefs` 读并用默认值补缺,`effective(obj)` 算出联动后的结果,`savePrefs(io, patch)` 合并保存,`restoreDefaults`
@@ -49,8 +55,16 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
      - 在 Herdr 里踩过的坑:弹层里关自己要用 `closeOverlay(props().overlay)`,不带 id 的 `closeOverlay()` 什么都不做;
      弹层 View 的 `init` 等弹层第一次画出来才跑;mod.json 的 palette 只在启动时读,往里加命令后要
      `app.restart`;`herdr-app do <mod>.<命令>` 不把参数交给 mod 的 `nextCommand()`。颜色只用 `theme()`
-     的主题色,不写死色值。「汉坊 mod」页的名单在 `mods.js`(`MODS`),来源分组在同一文件的 `SOURCES` / `SOURCE_OF`,
-     加一个 mod 时两边都要加;行上的英文名就是目录名。
+     的主题色,不写死色值。「mods」页的名单在 `mods.js`(`MODS`),按目录名分组(`hf-` 开头是「汉坊 mod」,其余是「社区 mod」);
+     依赖表在同一文件的 `DEPENDS`,加一个 mod 或者让它引用另一个 mod 时都要跟着改。
+     行上的「功能」在 `FEATURES`(每个 2–5 个名词短语,用顿号分开,写之前先对照 mod 的代码);哪些 mod 行上有「配置」
+     在 `SETTINGS_PAGE`,「汉坊改动」(类别加具体内容,只收社区 mod)在 `HANFANG_EDITS`。社区 mod 按来源的仓库分组,用的是
+     `upstreams.js` 里各 mod 的 `repo`;上次选的组(「汉坊 mod」或「社区 mod」)记在共享状态 `hanfang.mods.group`(不在设置键里,「恢复默认」不动它)。
+     依赖按代码里的引用算
+     (import、按名字打开弹层、调它的命令),只在图标文件里出现的名字不算;被依赖的 mod 在这一页不能停用。行上的英文名就是目录名。
+   - 版本号:每改动一个汉坊 mod 的实质内容(逻辑、界面、文案),就把它 `mod.json` 里的 `version` 加 1
+     (修订号;功能有增减时加次版本),格式是「主版本.次版本.修订号」。`node --test mods/hf-settings/test/` 会检查每个 `hf-` mod 都有
+     这样格式的版本号,因为「mods」页和它的搜索都要显示这个号。
    - `hf-sidebar` 的轨道视图 views/rail.js(空间行+终端图标横排);侧栏只有一个 mod
    - `hf-sidebar` better-sidebar 的分叉(agents 视图增强)
      机器备注:机器头上的便签图标 → 弹层 `views/machine-notes.js`(每台机器一组「名称:值」),
@@ -96,6 +110,8 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
      `hf-links` 前面。上游的 `*.test.mjs` 引用上游仓库的 `docs/tests/mod-view.mjs`,拷到这里跑不起来
      (原样,不是汉化弄坏的);其中的文案断言已跟着界面改成中文。改文案时按整条字串替换,不要用正则去碰
      shell 脚本、正则和按键名里的英文。这三个 mod 装在 COMMUNITY_MODS 里(拷贝到现场),不走字典汉化。
+     (2027-01-01 核对:上游仓库里找不到 `0c7c7c7` 这个提交,现在对不上 file-explorer / file-editor 是上游的哪一版,
+     见下文「社区 mod 的上游版本」;editor-links 对得上,是 `7502df1`。)
    - `git-panel`(顶栏「变更」面板,取代了布局里的 better-changes)/ `git-diff`(差异查看器,「文件」右键的「打开差异」
      「打开历史」打开的就是它):原样复制自 stefanoginella/herdr-powertools 主干 `304c7c7`(2026-12-15)的 packages/git-panel、
      packages/git-diff,界面还是英文,不走字典汉化。file-explorer 的 `menu.js` 按名字探测 `mods/git-diff/mod.json` 在不在,
@@ -241,10 +257,34 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
 ## 验收清单(动过东西后)
 
 - 三个 hanfang mod:`herdr-app check` 通过、无 `*.error` 文件;改过 `hf-settings` 或它的 `prefs.js` 时,
-  四份 `prefs.js` 的比对在 `node --test mods/hf-settings/test/` 里;动过「汉坊 mod」页或 `mods.js` 时,
+  四份 `prefs.js` 的比对在 `node --test mods/hf-settings/test/` 里;动过「mods」页或 `mods.js` 时,
   完工后确认 `~/.config/herdr-app/mods/`、`mods-disabled/` 和开始前一样(没有留下停用的 mod、没有多出 `mods-disabled/`)
 - 改完 mod 要 `herdr-app do app.restart`:偶尔返回 ok 但 app 没有自己起来(等 3 分钟仍连不上),
   这时用 `open -g -a /Applications/Herdr.app` 重新打开,不要用带 `--restore-window` 的方式(会把窗口拉到前台)
+- 动过 `hf-settings`:在 `mods/hf-settings` 里跑 `node --test 'test/*.test.js'`;在 `mods/` 目录里跑 `herdr-app check hf-settings`
+  (在别的目录里跑,或者紧跟在别的命令后面跑,有时会报「`hf-settings` does not exist」,回到 `mods/` 里单独跑一次)。
+
+## 社区 mod 的上游版本
+
+「mods」页的社区 mod 一行写着来源、本地版本、上游版本,「可更新」是拿后两个比出来的。三个数都不从 `mod.json` 来:
+`cloned_from.version` 是 Herdr 的版本号,不是上游 mod 自己的版本。记录在 `mods/hf-settings/upstreams.js` 的 `UPSTREAMS`,
+每个社区 mod 一条:
+
+- `repo` 是上游仓库,`kind` 是上游怎么记版本(`version` 读上游 `path` 指的 mod.json,`release` 读最新的发布标签,
+  `commit` 读 `path` 目录最近一次提交),`local` 是本地这一份是上游的哪一版,`basis` 是依据。
+- `local` 要写得出处。对得上的写 `version`(mod.json 里有版本号,或上游有发布标签)或 `commit` + `date`;两个都写不出来的
+  只写 `imported`(本地第一次加进仓库的日期);当时记下了提交号的再加 `base`(只用来显示)。这时页面写「<提交号>(<日期> 加进仓库)」,
+  没有提交号的写「未记录(<日期> 加进仓库)」,都不标「可更新」:本地是上游的哪一版不知道,
+  就不拿这个日期去和上游的提交日期比(确定不了的不猜)。
+  **不要猜**:定不下来就只写 `imported`,并在 `basis` 里写明试过什么。
+- 核对办法:把本地文件和上游各次提交里的文件逐个比 git 的 blob 哈希
+  (`gh api repos/<仓库>/git/trees/<提交号>?recursive=1`,和本地 `git hash-object` 的结果对照),从第一次加进仓库的那次提交
+  (`git log --diff-filter=A -- mods/<名字>`)开始比。上游的文件被本地改过(汉化)时,以没被改过的文件为准,并在 `basis` 里写明哪些改过。
+- 复制或升级一个社区 mod 之后要改 `local`。查更新只读上游、不改任何文件:结果写在
+  `~/.config/herdr-app/data/hf-settings/mod-updates.json`(运行时文件,不进仓库),打开「mods」页时上一次查成功超过 24 小时就在后台再查一次,
+  用 `gh`,没有时用 `curl`;查不到就沿用旧结果,页面不报错。
+file-explorer 和 file-editor 只写得出 `imported`(2026-12-15 加进仓库)和 `base`(`0c7c7c7`,当时记下的提交号;在上游仓库里对不上这一次提交,
+  所以不判「可更新」)。
 - zh-mods-patch 不变量:pristine+dict == 现场(社区 mod 是例外件)
 - 符号链接健康:自有件(13 mod + 布局 + programs/my-icons/主题)链接在位、无断链
   (`ls -l ~/.config/herdr-app/mods/ | grep '\->'`);例外件现场改过需拷回仓库
