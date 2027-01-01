@@ -37,8 +37,15 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
      「编辑」按钮关掉卡片再打开标签或备注的弹层)。折叠状态(机器卡片里也能改,轨道每次渲染现读 localStorage
      "rail.machines.folded")和重连状态 RECONN 两边共用,连同卡片的高度估算都放在 `machinecard.js`
      (不 import herdr,有单测)。
+   - `hanfang-sidebar` 轨道的三层色块(`views/rail.js` 的 `spaceRow` 标题行、`chips` 终端区、`machineHeader` 机器行,
+     尺寸常量 `CARD`):轨道里不画边框和分隔线,机器行、标题行、终端图标区各用一种底色,一个空间的标题行和终端区上下相接。
+     配色规则在不 import herdr 的 `railcolors.js`(`over` 把半透明主题色叠在底色上,`railPalette` 给出全部色块),
+     每次 `render()` 用 `cardStyle()` 算一次;单测 `test/railcolors.test.js` 检查深色、浅色主题下相邻色块都分得开,
+     改配色要让它继续通过。没选中的空间三块底色都很淡,选中(强调色)和悬停(更淡的强调色)都只换标题行的底色;`test/railcolors.test.js` 里写死了 ink、paper 下的实际色值,改配色要一起改。拖动排序时的落点线是唯一还会出现的线条。
+     终端图标靠 `flex_wrap` 自然换行,没有自己估算一行放几个,别再加。
    - `hanfang-sidebar` 机器头和空间行的用户标签:按行里剩余的宽度决定画几个,放不下的折成「+N」。
      宽度取轨道主体 `rail-body` 的 `on_size_change`,估算在 `tagfit.js`(不 import herdr,单测在同一目录);
+     空间标题行的左右外边距 `TAG_FIXED.space` 里按 `CARD.margin`、`CARD.pad` 同样的数算(改一处要改另一处);
      点行里的一个标签就切换筛选里有没有它(筛选是 AND;筛选中也照常画行里的标签,可点的标签悬停变色);
    - `hanfang-tip` 悬停信息弹层
    - `file-explorer`(顶栏「文件」面板)/ `file-editor`(编辑器,面板里点文件后在同一个标签页里打开)/
