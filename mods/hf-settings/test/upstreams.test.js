@@ -7,10 +7,12 @@ import {
 } from "../upstreams.js";
 
 const R = UPSTREAMS;
+// 按「发布标签」记版本的上游现在没有 mod 在用(herdr-nvim 删掉以后),这一类的逻辑用一个假的记录来测。
+const TAGGED = { repo: "owner/x", kind: "release", local: { version: "1.4.0" } };
 
 // —— 记录本身 ——
 test("每个社区 mod 有一条上游记录,汉坊 mod 没有;每条都有仓库、依据,和能和上游比的本地版本或加进仓库的日期", () => {
-  const community = ["file-explorer", "git-panel", "branch-pr", "branch-issue", "file-editor", "git-diff", "herdr-nvim", "editor-links", "herdr-nvim-header", "better-icons"];
+  const community = ["file-explorer", "git-panel", "branch-pr", "branch-issue", "file-editor", "git-diff", "editor-links", "better-icons"];
   assert.deepEqual(Object.keys(R).toSorted(), community.toSorted());
   for (const [name, r] of Object.entries(R)) {
     assert.match(r.repo, /^[\w.-]+\/[\w.-]+$/, name);
@@ -29,7 +31,7 @@ test("本地版本(写 version 的那三个)和仓库里 mod.json 的 version �
   // 上游仓库里没写 version 的,记录里没有本地版本号,只有提交或日期。
   assert.equal(R["file-explorer"].local.version, undefined);
   assert.equal(R["git-panel"].local.version, undefined);
-  assert.equal(R["herdr-nvim"].local.version, "1.3.1", "用发布标签比文件定出来的");
+  assert.ok(!Object.values(R).some((r) => r.kind === "release"), "现在没有按发布标签记版本的 mod");
   assert.equal(existsSync(new URL("../../hf-settings/modupdate.js", import.meta.url)), true);
 });
 
@@ -47,25 +49,25 @@ test("版本号:认「主.次.修订」(可以带 v),别的比不了", () => {
 
 test("可更新:上游比本地新才是;查不到、比不了的都是 null,不当作没有更新", () => {
   const pr = R["branch-pr"];
-  assert.equal(hasUpdate(pr, undefined, "2.3.0"), null);
+  assert.equal(hasUpdate(pr, undefined, "2.6.0"), null);
+  assert.equal(hasUpdate(pr, { version: "2.6.0" }), false);
+  assert.equal(hasUpdate(pr, { version: "2.7.0" }), true);
   assert.equal(hasUpdate(pr, { version: "2.3.0" }), false);
-  assert.equal(hasUpdate(pr, { version: "2.6.0" }), true);
-  assert.equal(hasUpdate(pr, { version: "2.2.0" }), false);
   // 页面把 mod.json 里读到的版本也传进来时,以记录里的为准。
-  assert.equal(hasUpdate(pr, { version: "2.6.0" }, "9.9.9"), true);
+  assert.equal(hasUpdate(pr, { version: "2.7.0" }, "9.9.9"), true);
   // 发布标签。
-  const nvim = R["herdr-nvim"];
+  const nvim = TAGGED;
   assert.equal(hasUpdate(nvim, undefined), null);
-  assert.equal(hasUpdate(nvim, { tag: "v1.4.0" }), true);
-  assert.equal(hasUpdate(nvim, { tag: "v1.3.1" }), false);
-  assert.equal(hasUpdate(nvim, { tag: "v1.3.0" }), false, "上游比本地旧不算可更新");
+  assert.equal(hasUpdate(nvim, { tag: "v1.4.1" }), true);
+  assert.equal(hasUpdate(nvim, { tag: "v1.4.0" }), false);
+  assert.equal(hasUpdate(nvim, { tag: "v1.3.1" }), false, "上游比本地旧不算可更新");
   // 提交:上游这个目录最近一次提交换了就是有更新。
   const panel = R["git-panel"];
   assert.equal(hasUpdate(panel, undefined), null);
-  assert.equal(hasUpdate(panel, { commit: "304c7c7", date: "2026-12-14" }), false);
-  assert.equal(hasUpdate(panel, { commit: "ac48316", date: "2026-12-30" }), true);
+  assert.equal(hasUpdate(panel, { commit: "304c7c7", date: "2026-12-14" }), true, "提交号不一样就算有更新,不比日期");
+  assert.equal(hasUpdate(panel, { commit: "ac48316", date: "2026-12-30" }), false);
   // 本地是哪一次提交没记录:无论上游的提交日期在加进仓库之前还是之后,都不判断「可更新」。
-  const files = R["file-explorer"];
+  const files = { ...R["file-explorer"], local: { imported: "2026-12-15", base: "0c7c7c7" } };
   assert.equal(files.local.commit, undefined);
   assert.equal(files.local.imported, "2026-12-15");
   // 所基于的提交照仓库文档的记录显示;它只是显示,本地这一份和上游哪一次提交都对不上。
@@ -73,20 +75,24 @@ test("可更新:上游比本地新才是;查不到、比不了的都是 null,不
   assert.equal(hasUpdate(files, undefined), null);
   assert.equal(hasUpdate(files, { commit: "7e4186c", date: "2026-12-25" }), null, "上游比加进仓库的日期晚也不标「可更新」");
   assert.equal(hasUpdate(files, { commit: "f7c6b2f", date: "2026-12-14" }), null);
-  assert.equal(hasUpdate(R["file-editor"], { commit: "ac48316", date: "2026-12-30" }), null);
   assert.equal(hasUpdate({ ...files, local: {} }, { commit: "f7c6b2f", date: "2026-12-14" }), null);
+  // file-explorer 和 file-editor 现在记下了所基于的提交;有汉坊改动也照提交比。
+  assert.equal(hasUpdate(R["file-explorer"], { commit: "7e4186c", date: "2026-12-25" }), false);
+  assert.equal(hasUpdate(R["file-editor"], { commit: "ac48316", date: "2026-12-30" }), false);
+  assert.equal(hasUpdate(R["editor-links"], { commit: "2b4ec19", date: "2026-12-20" }), false);
 });
 
 test("本地和上游的写法;上游没查到时没有写法(页面上写「未记录」)", () => {
-  assert.equal(localText(R["branch-pr"], "2.3.0"), "v2.3.0");
-  assert.equal(localText(R["branch-pr"], null), "v2.3.0");
-  assert.equal(localText(R["git-panel"], null), "304c7c7(2026-12-14)");
+  assert.equal(localText(R["branch-pr"], "2.6.0"), "v2.6.0");
+  assert.equal(localText(R["branch-pr"], null), "v2.6.0");
+  assert.equal(localText(R["git-panel"], null), "ac48316(2026-12-30)");
   // 本地改了什么不写进版本,在「mods」页的「汉坊改动」一行显示。
-  assert.equal(localText(R["herdr-nvim-header"], null), "v1.3.1");
-  assert.equal(localText(R["file-explorer"], null), "0c7c7c7(2026-12-15 加进仓库)");
+  assert.equal(localText({ ...TAGGED, local: { version: "1.4.0", note: "有本地改动" } }, null), "v1.4.0");
+  assert.equal(localText(R["file-explorer"], null), "7e4186c(2026-12-25)");
+  assert.equal(localText({ ...R["file-explorer"], local: { imported: "2026-12-15", base: "0c7c7c7" } }, null), "0c7c7c7(2026-12-15 加进仓库)");
   assert.equal(localText({ ...R["file-explorer"], local: {} }, null), null);
   assert.equal(remoteText(R["branch-pr"], { version: "2.6.0" }), "2.6.0");
-  assert.equal(remoteText(R["herdr-nvim"], { tag: "v1.4.0" }), "v1.4.0");
+  assert.equal(remoteText(TAGGED, { tag: "v1.4.0" }), "v1.4.0");
   assert.equal(remoteText(R["editor-links"], { commit: "2b4ec19", date: "2026-12-20" }), "2b4ec19(2026-12-20)");
   assert.equal(remoteText(R["branch-pr"], null), null);
   assert.equal(remoteText(R["branch-pr"], undefined), null);
@@ -108,9 +114,9 @@ test("两条路的命令:先 gh,换 curl 时同一个上游,参数原样交给 e
   const pr = R["branch-pr"];
   assert.deepEqual(fetchPlan(pr, "gh"), { cmd: "gh", args: ["api", "repos/munza/herdr-mods/contents/branch-pr/mods/branch-pr/mod.json", "--jq", ".content | @base64d"] });
   assert.deepEqual(fetchPlan(pr, "curl"), { cmd: "curl", args: ["-fsSL", "-m", "20", "https://raw.githubusercontent.com/munza/herdr-mods/HEAD/branch-pr/mods/branch-pr/mod.json"] });
-  const nvim = R["herdr-nvim"];
-  assert.deepEqual(fetchPlan(nvim, "gh").args, ["api", "repos/ChmaraX/herdr-nvim/releases/latest", "--jq", ".tag_name"]);
-  assert.deepEqual(fetchPlan(nvim, "curl").args, ["-fsSL", "-m", "20", "https://api.github.com/ChmaraX/herdr-nvim/releases/latest"]);
+  const nvim = TAGGED;
+  assert.deepEqual(fetchPlan(nvim, "gh").args, ["api", "repos/owner/x/releases/latest", "--jq", ".tag_name"]);
+  assert.deepEqual(fetchPlan(nvim, "curl").args, ["-fsSL", "-m", "20", "https://api.github.com/owner/x/releases/latest"]);
   const diff = R["git-diff"];
   assert.deepEqual(fetchPlan(diff, "gh").args, ["api", "repos/stefanoginella/herdr-powertools/commits?path=packages/git-diff/mods/git-diff&per_page=1", "--jq", ".[0].sha[0:7] + \" \" + .[0].commit.committer.date"]);
   assert.deepEqual(fetchPlan(diff, "curl").args, ["-fsSL", "-m", "20", "https://api.github.com/stefanoginella/herdr-powertools/commits?path=packages/git-diff/mods/git-diff&per_page=1"]);
@@ -121,9 +127,9 @@ test("读命令的输出:gh 给一行字或原文,curl 给接口的 JSON;看不�
   assert.deepEqual(readRemote(R["branch-pr"], '{\n  "version": "2.6.0",\n  "title": "x"\n}'), { version: "2.6.0" });
   assert.deepEqual(readRemote(R["branch-pr"], '{"version":"2.5.0"}'), { version: "2.5.0" });
   for (const bad of ['{"title": "x"}', "404: Not Found", "", null, "{", '{"version": 2}']) assert.equal(readRemote(R["branch-pr"], bad), null);
-  assert.deepEqual(readRemote(R["herdr-nvim"], "v1.4.0\n"), { tag: "v1.4.0" });
-  assert.deepEqual(readRemote(R["herdr-nvim"], '{"tag_name":"v1.4.0"}'), { tag: "v1.4.0" });
-  assert.deepEqual(readRemote(R["herdr-nvim"], '{" message": "Not Found"}'), null);
+  assert.deepEqual(readRemote(TAGGED, "v1.4.0\n"), { tag: "v1.4.0" });
+  assert.deepEqual(readRemote(TAGGED, '{"tag_name":"v1.4.0"}'), { tag: "v1.4.0" });
+  assert.deepEqual(readRemote(TAGGED, '{" message": "Not Found"}'), null);
   assert.deepEqual(readRemote(R["git-diff"], 'ac48316abc 2026-12-30T10:11:12Z\n'), { commit: "ac48316", date: "2026-12-30" });
   assert.deepEqual(readRemote(R["git-diff"], '[{"sha":"ac48316abc","commit":{"committer":{"date":"2026-12-30T10:11:12Z"}}}]'), { commit: "ac48316", date: "2026-12-30" });
   assert.equal(readRemote(R["git-diff"], "[]"), null);
@@ -171,7 +177,7 @@ test("一次检查:每个社区 mod 都查一遍,按名字给出结果或 null",
   });
   assert.deepEqual(Object.keys(out).toSorted(), Object.keys(R).toSorted());
   assert.deepEqual(out["branch-pr"], { version: "9.9.9" });
-  assert.equal(out["herdr-nvim"], null, "一个 version 不是发布标签,读不出来");
+  assert.equal(out["git-panel"], null, "一个 version 不是提交号,读不出来");
   // 每个上游都先试 gh;读不出来(退出码 0 但内容不对)再试一次 curl,读不出来的那 7 个也没有查到。
   assert.equal(seen.filter((c) => c === "gh").length, Object.keys(R).length);
   assert.equal(seen.length, Object.keys(R).length * 2 - 3);
@@ -201,10 +207,10 @@ test("并进原来的记录:查到的顶替旧的并记下时间;没查到的保
   assert.deepEqual(mergeCheck(prev, { "branch-pr": null, "better-icons": null, "git-panel": null }, t1), { ...prev, remote: { ...prev.remote } });
   assert.deepEqual(mergeCheck(prev, {}, t1).checkedAt, t0);
   // 形状不对的结果(文件被改坏、上游换了写法)不收。
-  assert.deepEqual(mergeCheck(null, { "branch-pr": { version: 2 }, "herdr-nvim": { tag: "latest" }, "git-diff": { commit: "abc" }, "deck": { version: "1.0.0" } }, t1), { checkedAt: null, remote: {} });
-  assert.deepEqual(mergeCheck(null, { "herdr-nvim": { tag: "v1.4.0" }, "git-diff": { commit: "abc1234", date: "2026-12-29" } }, t1), {
+  assert.deepEqual(mergeCheck(null, { "branch-pr": { version: 2 }, "git-panel": { tag: "latest" }, "git-diff": { commit: "abc" }, "deck": { version: "1.0.0" } }, t1), { checkedAt: null, remote: {} });
+  assert.deepEqual(mergeCheck(null, { "branch-pr": { version: "2.7.0" }, "git-diff": { commit: "abc1234", date: "2026-12-29" } }, t1), {
     checkedAt: t1,
-    remote: { "herdr-nvim": { tag: "v1.4.0", at: t1 }, "git-diff": { commit: "abc1234", date: "2026-12-29", at: t1 } },
+    remote: { "branch-pr": { version: "2.7.0", at: t1 }, "git-diff": { commit: "abc1234", date: "2026-12-29", at: t1 } },
   });
 });
 
@@ -215,7 +221,7 @@ test("读记录文件:坏了当没有;名单外的、形状不对的项不收", 
   assert.deepEqual(parseRecord("null"), empty);
   assert.deepEqual(parseRecord("[]"), empty);
   assert.deepEqual(parseRecord('{"checkedAt":"yesterday","remote":{}}'), empty);
-  const good = { checkedAt: 1767225600000, remote: { "branch-pr": { version: "2.6.0", at: 1 }, "deck": { version: "1.0.0" }, "herdr-nvim": { tag: "?" }, "git-panel": { commit: "304c7c7", date: "2026-12-14" } } };
+  const good = { checkedAt: 1767225600000, remote: { "branch-pr": { version: "2.6.0", at: 1 }, "deck": { version: "1.0.0" }, "git-panel": { tag: "?" },"git-panel": { commit: "304c7c7", date: "2026-12-14" } } };
   assert.deepEqual(parseRecord(JSON.stringify(good)), { checkedAt: 1767225600000, remote: { "branch-pr": { version: "2.6.0", at: 1 }, "git-panel": { commit: "304c7c7", date: "2026-12-14" } } });
 });
 

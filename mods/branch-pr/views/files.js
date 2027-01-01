@@ -4,7 +4,7 @@ import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { theme } from "herdr";
 import { fileTree } from "../github/model.js";
-import { TEXT, codeFont, Chevron, Icon, IconButton, Message, Row } from "./ui.js";
+import { TEXT, codeFont, Chevron, FileIcon, IconButton, Message, Row } from "./ui.js";
 
 // A row's left padding, 8 as in Row, then a step per folder above it.
 const indent = (depth) => 8 + depth * 14;
@@ -14,7 +14,7 @@ export const filesMethods = {
   loadFiles(cx) {
     const pr = this.pr;
     if (!pr) return;
-    const key = `${pr.repository}#${pr.number}@${pr.headRefOid}`;
+    const key = this.filesKey(pr);
     if (this.prFiles?.key === key && !this.prFiles.error) return;
     this.prFiles = { key, loading: true };
     cx.spawn(async (cx) => {
@@ -30,10 +30,16 @@ export const filesMethods = {
     });
   },
 
+  filesKey(pr) {
+    return `${pr.repository}#${pr.number}@${pr.headRefOid}`;
+  },
+
   filesView(body) {
     const t = theme();
     const files = this.prFiles;
-    if (!files || files.loading) return body.child(Message("Loading files…"));
+    // Another PR's files, left from a space this one came back from, wait for this PR's.
+    if (!files || files.loading || files.key !== this.filesKey(this.pr))
+      return body.child(Message("Loading files…"));
     if (files.error) return body.child(Message(files.error, true));
     if (!files.list.length) return body.child(Message("No files changed."));
     const tree = this.fileLayout === "tree";
@@ -72,6 +78,7 @@ export const filesMethods = {
   },
 
   folderRow(row) {
+    const t = theme();
     const closed = this.closedFolders.has(row.path);
     return Row({
       id: `pr-folder-${row.path}`,
@@ -83,6 +90,9 @@ export const filesMethods = {
     })
       .pl(indent(row.depth))
       .child(Chevron(!closed))
+      .when(Boolean(this.fileIcons), (el) =>
+        el.child(FileIcon({ icons: this.fileIcons, path: row.path, dir: true, open: !closed, t })),
+      )
       .child(div().flex_1().min_w(0).truncate().child(row.name));
   },
 
@@ -102,7 +112,7 @@ export const filesMethods = {
       .pl(indent(depth))
       .when(this.openFilePath === file.filename, (el) => el.bg(t.selected))
       .tooltip(file.filename)
-      .child(Icon("file").text_color(t.muted))
+      .child(FileIcon({ icons: this.fileIcons, path: file.filename, color: t.muted, t }))
       .child(
         div()
           .min_w(0)

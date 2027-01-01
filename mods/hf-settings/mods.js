@@ -1,7 +1,7 @@
 // 汉坊·配置页的「汉坊 mod」一页用到的纯逻辑(不 import herdr):名单、分类、依赖、状态判定、路径计算、挪动。
 // 页面在 main.js 的 modsPage,文件操作通过参数传进来(setEnabled 的 io),这里好测。
 //
-// 页面分两组(汉坊 mod、社区 mod),名单里只有汉坊用到的 26 个 mod。Deck、Agent Chat、Herdr 自带的和来源不明的目录不列,也不允许操作。
+// 页面分两组(汉坊 mod、社区 mod),名单里只有汉坊用到的 23 个 mod。Deck、Agent Chat、Herdr 自带的和来源不明的目录不列,也不允许操作。
 // 「启用还是停用」只看目录在哪:在 <配置目录>/mods/<名> 是启用,在 <配置目录>/mods-disabled/<名> 是停用,
 // 另外不存记录。
 
@@ -23,8 +23,6 @@ const DEPENDS = {
   "file-editor": ["git-diff", "file-explorer"], // main.js 的 revealInFiles 在布局里找文件面板
   "git-diff": ["file-editor", "git-panel"], // main.js 监听 git-panel 的 index-changed
   "editor-links": ["file-editor"],
-  "hf-links": ["herdr-nvim"], // 打不开时交回系统
-  "herdr-nvim-header": ["herdr-nvim", "hf-pane"], // 读 herdr-nvim 的状态;图标取自 mods/hf-pane
 };
 
 // 面板在布局里的位置:外层的 container 决定显不显示,里面的 stack 决定显示哪一个。
@@ -83,19 +81,16 @@ export const MODS = [
   MOD("hf-settings", "汉坊配置页", "就是现在打开的这个窗口。", { kind: "dep" }),
   MOD("file-editor", "文件编辑器", "在终端旁边查看和修改文件的面板。", { kind: "dep" }),
   MOD("git-diff", "差异查看器", "显示一个文件改动前后有哪些不同的面板;界面是英文。", { kind: "dep" }),
-  MOD("herdr-nvim", "nvim 侧栏", "在标签页里打开一个真正的 nvim,和它旁边的文件树。", { kind: "dep" }),
   MOD("hf-pane", "窗格标题栏", "窗格上方的一行:程序图标、名称、文件夹,以及拆分、缩放、关闭按钮。", {
     kind: "dep",
-    note: "当前布局的窗格标题用的是「窗格标题栏(nvim 版)」,但那边的按钮图标取自这里,所以不能停用。",
+    note: "当前布局里每个窗格的标题栏都是它画的,停用后窗格就没有标题栏,所以不能停用。",
   }),
   MOD("hf-menu", "右键菜单", "在终端、标签页、空间上点右键弹出的菜单,中文。", { kind: "dep" }),
   MOD("hf-toast", "通知", "通知的样式,中文。停用后换成 Herdr 自带的通知。"),
-  MOD("hf-links", "终端路径点击", "按住 ⌘(Ctrl)点终端里的文件路径,在这个标签页的 nvim 里打开它,并跳到行号。"),
   MOD("editor-links", "编辑器路径点击", "按住 ⌘(Ctrl)点终端里的文件路径,在编辑器里打开它,并跳到对应的行和列。"),
   MOD("hf-machine-add", "添加机器", "侧栏「添加机器」打开的窗口:从 ssh 配置里选一台,加进汉坊。", { kind: "dep" }),
   MOD("hf-picker", "切换标签页", "按 ⌘P 打开的选择器:在标签页和空间之间切换。", { kind: "dep" }),
   MOD("hf-worktree", "工作树窗口", "新建、打开或删除 git 工作树的窗口。", { kind: "dep" }),
-  MOD("herdr-nvim-header", "窗格标题栏(nvim 版)", "窗格标题栏,在 herdr-nvim 的窗格上多一个切换文件的按钮。停用后窗格标题换回「窗格标题栏」。"),
   MOD("hf-new-menu", "新建菜单", "点标签栏「新建标签页」按钮(+)时弹出的菜单,中文。", { kind: "dep" }),
   MOD("better-icons", "文件图标包", "原来给社区版「变更面板」提供文件图标,那个面板已经删掉。当前布局用到的面板自带图标,不读它。", { unused: true }),
 ];
@@ -111,8 +106,6 @@ const FEATURES = {
   "git-panel": "提交历史图、分支与远程、标签与贮藏、未提交的改动与提交丢弃操作、GitHub 的合并请求和运行状态标注",
   "branch-pr": "当前分支和整个仓库的合并请求列表、详情与评论、检查的运行结果和日志、改动文件列表、工作树检出与交给 agent",
   "branch-issue": "Linear 议题列表、议题详情与评论、状态与优先级与负责人的修改、工作树检出、交给 agent",
-  "herdr-nvim": "标签页里的 nvim 窗格、原生文件树、文件预览、从 agent 输出里选取文件",
-  "herdr-nvim-header": "窗格标题栏、nvim 窗格上的文件切换按钮、预览窗格的标题",
   "hf-tip": "终端悬停清单、目录分段标题、目录分支标注",
   "hf-resume": "会话标签、自动恢复命令、「恢复会话…」列表、恢复结果通知",
   "hf-move": "同机器跨空间移动标签页、分屏结构保留、终端不中断",
@@ -122,7 +115,6 @@ const FEATURES = {
   "hf-pane": "程序图标、窗格名称与文件夹、拆分、缩放、关闭按钮",
   "hf-menu": "终端右键菜单、标签页右键菜单、空间右键菜单、恢复会话与移动标签页入口、标签改名弹窗",
   "hf-toast": "通知样式、中文通知文案、点击执行通知的动作",
-  "hf-links": "⌘(Ctrl)点击终端里的路径、本标签页的 nvim 打开文件、跳到行号",
   "editor-links": "⌘(Ctrl)点击终端里的路径、本标签页的编辑器打开文件、跳到行列",
   "hf-machine-add": "ssh 配置里的主机列表、一键添加机器、添加前的检查提示",
   "hf-picker": "标签页与空间的切换器、关键词过滤、待处理空间优先排序",
@@ -143,10 +135,9 @@ export const SETTINGS_PAGE = { "hf-sidebar": "side", "hf-tabs": "tabs", "hf-resu
 export const HANFANG_EDITS = {
   "file-explorer": [["汉化", "界面文字翻译成中文;指令面板的标题和分组名改成中文"]],
   "file-editor": [["汉化", "界面文字翻译成中文"]],
-  "branch-pr": [["汉化", "界面文字翻译成中文(安装时按字典替换)"]],
+  "branch-pr": [["汉化", "界面文字翻译成中文(安装时按字典替换)"],
+    ["适配", "点改动的文件时在浏览器里打开 PR 的文件列表,不再交给社区版「变更面板」(那个面板已删)"]],
   "branch-issue": [["汉化", "界面文字翻译成中文(安装时按字典替换)"]],
-  "herdr-nvim": [["汉化", "界面文字翻译成中文(安装时按字典替换)"]],
-  "herdr-nvim-header": [["适配", "图标路径换成汉坊的;按钮图标改用汉坊自己 mod 里的文件"]],
 };
 
 const HANFANG = "hf-";

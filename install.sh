@@ -6,7 +6,7 @@
 # 里面的文件变了它也没有反应(实测)。放别处也能装,但符号链接记的是绝对路径,装好后仓库不能再挪。
 # 自有件(布局/hf-* mod/programs/my-icons/主题)符号链接进 ~/.config/herdr-app,
 #   现场热编辑=改仓库文件,git status 即时可见,消灭"两边同步"问题。
-# 社区件(better-*/branch-*/herdr-nvim*)拷贝 + zh-mods-patch 字典汉化(就地改,不能链)。
+# 社区件(better-*/branch-*/file-*/editor-links/git-*)拷贝 + zh-mods-patch 字典汉化(就地改,不能链)。
 #   zh-mods-patch 工具本身和图标包 better-icons 也在仓库里,新机器上不用另外取。
 # 幂等:重复运行只修复缺失/断链;现场若有独立新内容,先回写仓库再链,不丢改动。
 # 用法: ./install.sh          环境变量 HERDR_APP_HOME 可覆盖目标根。
@@ -14,12 +14,12 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 APP="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
 
-OWN_MODS=(hf-sidebar hf-tip hf-settings hf-links hf-machine-add hf-menu hf-new-menu hf-pane hf-picker hf-toast hf-workspace-chrome hf-workspace-status hf-worktree hf-move hf-tabs hf-resume)
+OWN_MODS=(hf-sidebar hf-tip hf-settings hf-machine-add hf-menu hf-new-menu hf-pane hf-picker hf-toast hf-workspace-chrome hf-workspace-status hf-worktree hf-move hf-tabs hf-resume)
 # better-icons 原来是「变更」面板(better-changes)读的文件图标包。better-changes 已于 2027-01-01 删掉,现在没有代码读它,先留在这里。
 # file-explorer(file-editor、editor-links 是它打开文件用的编辑器和终端路径点击)复制自 stefanoginella/herdr-powertools,
 # 文案已直接改成中文(同 hf-tabs 的做法),不走字典汉化。
 # git-panel(顶栏「变更」面板)和 git-diff(差异查看器)也复制自 powertools,原样安装,界面还是英文。
-COMMUNITY_MODS=(better-icons branch-pr branch-issue herdr-nvim herdr-nvim-header file-explorer file-editor editor-links git-panel git-diff)
+COMMUNITY_MODS=(better-icons branch-pr branch-issue file-explorer file-editor editor-links git-panel git-diff)
 
 mkdir -p "$APP/mods" "$APP/layouts" "$APP/themes"
 
@@ -120,4 +120,4 @@ if [ -f "$ZP/apply.sh" ] && [ -e "$ZP/.applied-version" ]; then
   fi
 fi
 
-echo "完成。可选后续:第三步 zh-patch(原生界面)、第四步 hermes-bridge(见 README)、herdr-nvim 键位(见 README)。"
+echo "完成。可选后续:第三步 zh-patch(原生界面)、第四步 hermes-bridge(见 README)。"

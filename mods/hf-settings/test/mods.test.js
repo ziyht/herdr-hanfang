@@ -10,10 +10,10 @@ import { PAGES } from "../layout.js";
 import { UPSTREAMS } from "../upstreams.js";
 
 const NAMES = [
-  "hf-workspace-chrome", "hf-sidebar", "hf-tabs", "hf-resume", "hf-toast", "hf-menu", "hf-links",
+  "hf-workspace-chrome", "hf-sidebar", "hf-tabs", "hf-resume", "hf-toast", "hf-menu",
   "hf-settings", "hf-tip", "hf-move", "hf-machine-add", "hf-picker",
-  "hf-worktree", "hf-pane", "hf-new-menu", "hf-workspace-status", "herdr-nvim-header", "file-explorer", "git-panel",
-  "branch-pr", "branch-issue", "file-editor", "git-diff", "editor-links", "herdr-nvim", "better-icons",
+  "hf-worktree", "hf-pane", "hf-new-menu", "hf-workspace-status", "file-explorer", "git-panel",
+  "branch-pr", "branch-issue", "file-editor", "git-diff", "editor-links", "better-icons",
 ];
 const of = (kind) => MODS.filter((m) => m.kind === kind).map((m) => m.name).sort();
 const MODS_DIR = new URL("../../", import.meta.url);
@@ -21,9 +21,11 @@ const byName = (name) => MODS.find((m) => m.name === name);
 
 // —— 名单、分组、依赖、搜索、版本 ——
 
-test("名单正好是汉坊的 26 个 mod,没有重名", () => {
+test("名单正好是汉坊的 23 个 mod,没有重名", () => {
   assert.deepEqual([...MODS.map((m) => m.name)].sort(), [...NAMES].sort());
-  assert.equal(new Set(MODS.map((m) => m.name)).size, 26);
+  assert.equal(new Set(MODS.map((m) => m.name)).size, 23);
+  // herdr-nvim、herdr-nvim-header 和 hf-links 已于 2027-01-01 从汉坊删掉,不要再列进来。
+  for (const gone of ["herdr-nvim", "herdr-nvim-header", "hf-links"]) for (const table of [MODS, UPSTREAMS]) assert.ok(!JSON.stringify(table).includes(gone), `${gone} 还在名单或上游记录里`);
 });
 
 test("每个 mod 都有中文名和一句中文说明,分类是三种之一", () => {
@@ -36,29 +38,30 @@ test("每个 mod 都有中文名和一句中文说明,分类是三种之一", ()
   }
 });
 
-test("分组:按目录名分成「汉坊 mod」16 个(hf- 开头)和「社区 mod」10 个,每个 mod 只在一组里,组里保持名单的先后", () => {
+test("分组:按目录名分成「汉坊 mod」15 个(hf- 开头)和「社区 mod」8 个,每个 mod 只在一组里,组里保持名单的先后", () => {
   assert.deepEqual(GROUPS.map((g) => g.id), ["hanfang", "community"]);
   assert.deepEqual(GROUPS.map((g) => g.title), ["汉坊 mod", "社区 mod"]);
   const groups = byGroup();
-  assert.deepEqual(groups.map((g) => g.entries.length), [16, 10]);
+  assert.deepEqual(groups.map((g) => g.entries.length), [15, 8]);
   for (const g of groups) assert.ok(g.entries.every((m) => groupOf(m.name) === g.id), g.id);
   assert.deepEqual(groups.map((g) => g.entries.map((m) => m.name)).flat().toSorted(), [...NAMES].sort());
   assert.deepEqual(groups[0].entries.map((m) => m.name), MODS.filter((m) => m.name.startsWith("hf-")).map((m) => m.name));
   assert.deepEqual(groups[1].entries.map((m) => m.name), MODS.filter((m) => !m.name.startsWith("hf-")).map((m) => m.name));
   // 目录以 hf- 开头的就算汉坊 mod,哪怕它是从社区的 mod 改写来的。
-  for (const name of ["hf-tabs", "hf-links", "hf-toast"]) assert.equal(groupOf(name), "hanfang", name);
-  assert.equal(groupOf("herdr-nvim-header"), "community");
+  for (const name of ["hf-tabs", "hf-toast"]) assert.equal(groupOf(name), "hanfang", name);
+  assert.equal(groupOf("editor-links"), "community");
 });
 
-test("分类:界面里的块 8 个,被用到的 13 个,可以停用 5 个", () => {
+test("分类:界面里的块 8 个,被用到的 12 个,可以停用 4 个", () => {
   assert.deepEqual(of("block"), ["branch-issue", "branch-pr", "file-explorer", "git-panel", "hf-sidebar", "hf-tabs", "hf-workspace-chrome", "hf-workspace-status"]);
   // 被别的汉坊 mod 打开或用到的不能停用。按代码核对后,比最初的任务说明多出四个:
   // 右键菜单(hf-menu)被侧栏、标签栏打开;hf-worktree 被 hf-menu、hf-new-menu 打开;
   // hf-machine-add、hf-picker 被侧栏的按钮栏打开。
+  // hf-pane(hf-) 不被别的 mod 引用,但当前布局里每个窗格的标题栏都是它画的,所以同样不能停用。
   assert.deepEqual(of("dep"), [
-    "file-editor", "git-diff", "herdr-nvim", "hf-machine-add", "hf-menu", "hf-move", "hf-new-menu", "hf-pane", "hf-picker", "hf-resume", "hf-settings", "hf-tip", "hf-worktree",
+    "file-editor", "git-diff", "hf-machine-add", "hf-menu", "hf-move", "hf-new-menu", "hf-pane", "hf-picker", "hf-resume", "hf-settings", "hf-tip", "hf-worktree",
   ]);
-  assert.deepEqual(of("toggle"), ["better-icons", "editor-links", "herdr-nvim-header", "hf-links", "hf-toast"]);
+  assert.deepEqual(of("toggle"), ["better-icons", "editor-links", "hf-toast"]);
   assert.deepEqual(MODS.filter((m) => m.unused).map((m) => m.name).sort(), ["better-icons"]);
 });
 
@@ -67,13 +70,13 @@ test("依赖表:用到的都在名单里,不依赖自己,两个方向都对得�
     assert.ok(needs(m.name).every(isKnown), m.name);
     assert.ok(!needs(m.name).includes(m.name), m.name);
   }
-  assert.deepEqual(usedBy("herdr-nvim"), ["hf-links", "herdr-nvim-header"]);
   assert.deepEqual(usedBy("file-editor"), ["file-explorer", "git-panel", "git-diff", "editor-links"]);
   assert.deepEqual(usedBy("git-diff"), ["file-explorer", "git-panel", "file-editor"]);
   assert.deepEqual(usedBy("hf-resume"), ["hf-tabs", "hf-menu"]);
   assert.deepEqual(usedBy("hf-move"), ["hf-menu"]);
   assert.deepEqual(usedBy("better-icons"), []);
-  assert.deepEqual(usedBy("hf-pane"), ["herdr-nvim-header"]);
+  // 没有别的 mod 依赖 hf-pane:它由布局直接用到(窗格标题栏)。
+  assert.deepEqual(usedBy("hf-pane"), []);
   assert.deepEqual(usedBy("hf-new-menu"), ["hf-tabs"]);
   // 2027-01-01 对照代码补上的引用。
   assert.deepEqual(usedBy("hf-menu"), ["hf-sidebar", "hf-tabs"]);
@@ -100,7 +103,7 @@ test("搜索:目录名、中文名、功能、依赖里出现的名字都能搜�
   // 说明里没有这个词,但依赖里有:hf-resume 被 hf-tabs 用到,hf-menu 被 hf-tabs 打开。
   for (const name of ["hf-tabs", "hf-resume", "hf-new-menu", "hf-menu"]) assert.ok(searchMods("hf-tabs").includes(name), name);
   assert.ok(!searchMods("hf-tabs").includes("hf-toast"));
-  assert.ok(!searchMods("hf-tabs").includes("herdr-nvim-header"));
+  assert.ok(!searchMods("hf-tabs").includes("hf-pane"));
   // 反过来:hf-used 标签栏用到的新建菜单。
   assert.ok(searchMods("hf-new-menu").includes("hf-tabs"), "用到它的那一行也搜得到");
   // 几个词都要对上(空格、逗号、顿号分开都一样)。
@@ -136,9 +139,10 @@ test("每行的英文名就是仓库里的目录名", () => {
 });
 
 // 被别的 mod 打开或用到的不能停用;可以停用的,没有被别的 mod 打开。
+// hf-pane 是例外:没有别的 mod 用到它,但 hanfang 布局的窗格标题栏由它画(见下面「名单里的块都在 hanfang 布局里」)。
 test("被依赖的 mod 都不给停用开关;可以停用的,没有被用到的", () => {
   for (const m of MODS) {
-    if (m.kind === "dep") assert.ok(usedBy(m.name).length > 0, m.name);
+    if (m.kind === "dep") assert.ok(usedBy(m.name).length > 0 || m.name === "hf-pane", m.name);
     if (m.kind === "toggle") assert.deepEqual(usedBy(m.name), [], m.name);
   }
 });
@@ -164,6 +168,10 @@ test("名单里的块都在 hanfang 布局里", () => {
   }
   assert.ok(find(layout, PANEL.container));
   assert.equal(find(layout, PANEL.stack).type, "stack");
+  // 窗格标题栏由 hf-pane 画;herdr-nvim、herdr-nvim-header 和 hf-links 已于 2027-01-01 删掉,布局里不再引用它们。
+  assert.equal(find(layout, "main").content.pane.header.content.mod, "hf-pane");
+  assert.equal(layout.link_handlers.join(","), "editor-links", "⌘ 点击终端里的路径只由 editor-links 接");
+  assert.doesNotMatch(JSON.stringify(layout), /nvim|hf-links/);
 });
 
 // —— 目录在哪、路径 ——
@@ -400,13 +408,13 @@ test("movedSince:只算窗口开着时从一边挪到另一边的;挪回去的�
 
 test("readState:各列一次 mods/ 和 mods-disabled/ 就知道每个 mod 在哪;不是名单里的名字不看", async () => {
 
-  const { io, seen } = listIo(["hf-menu", "hf-new-menu", "deck", "herdr-nvim"], ["hf-picker", "agents"]);
+  const { io, seen } = listIo(["hf-menu", "hf-new-menu", "deck", "git-diff"], ["hf-picker", "agents"]);
   const s = await readState(io);
   assert.equal(Object.keys(s).length, MODS.length);
   assert.deepEqual([...new Set(Object.values(s))].sort(), ["disabled", "enabled", "missing"]);
   assert.equal(s["hf-picker"], "disabled");
   assert.equal(s["hf-menu"], "enabled");
-  assert.equal(s["herdr-nvim"], "enabled");
+  assert.equal(s["git-diff"], "enabled");
   assert.equal(s["hf-toast"], "missing");
   assert.equal(s.deck, undefined);
   assert.equal(s.agents, undefined);
@@ -443,7 +451,7 @@ test("「配置」只给用到配置页设置的三个 mod,各自对到那一页
 });
 
 test("汉坊改动:只记社区 mod,每一项是「类别 + 具体内容」;没改过的没有", () => {
-  const changed = ["file-explorer", "file-editor", "branch-pr", "branch-issue", "herdr-nvim", "herdr-nvim-header"];
+  const changed = ["file-explorer", "file-editor", "branch-pr", "branch-issue"];
   assert.deepEqual(Object.keys(HANFANG_EDITS).toSorted(), changed.toSorted());
   for (const [name, edits] of Object.entries(HANFANG_EDITS)) {
     assert.ok(groupOf(name) === "community" && UPSTREAMS[name], name);
@@ -457,15 +465,14 @@ test("汉坊改动:只记社区 mod,每一项是「类别 + 具体内容」;没�
   for (const name of ["editor-links", "git-panel", "git-diff", "better-icons"]) assert.deepEqual(editsOf(name), []);
 });
 
-test("来源分组:按 owner/仓库 归并成三组,项目名称、作者、地址和每组的话都对得上记录", () => {
+test("来源分组:按 owner/仓库 归并成两组,项目名称、作者、地址和每组的话都对得上记录", () => {
   const groups = sources();
-  assert.deepEqual(groups.map((g) => g.repo), ["stefanoginella/herdr-powertools", "munza/herdr-mods", "ChmaraX/herdr-nvim"]);
+  assert.deepEqual(groups.map((g) => g.repo), ["stefanoginella/herdr-powertools", "munza/herdr-mods"]);
   assert.deepEqual(
     groups.map((g) => [g.project, g.owner, g.url, g.kind]),
     [
       ["herdr-powertools", "stefanoginella", "https://github.com/stefanoginella/herdr-powertools", "commit"],
       ["herdr-mods", "munza", "https://github.com/munza/herdr-mods", "version"],
-      ["herdr-nvim", "ChmaraX", "https://github.com/ChmaraX/herdr-nvim", "release"],
     ],
   );
   assert.deepEqual(
@@ -473,14 +480,13 @@ test("来源分组:按 owner/仓库 归并成三组,项目名称、作者、地�
     [
       ["file-explorer", "git-panel", "file-editor", "git-diff", "editor-links"],
       ["branch-pr", "branch-issue", "better-icons"],
-      ["herdr-nvim", "herdr-nvim-header"],
     ],
   );
-  // 十个社区 mod 都在某一组里。
+  // 八个社区 mod 都在某一组里。
   assert.equal(groups.flatMap((g) => g.entries).length, byGroup()[1].entries.length);
   // 同一个仓库记成两个地址也归成一组;记录里没有的归到一组,不给地址。
   const mixed = sources({ "file-explorer": { repo: "a/b" }, "git-panel": { repo: "a/b", kind: "version" }, "branch-pr": { repo: "a/b" } });
-  assert.deepEqual(mixed.map((g) => [g.project, g.owner, g.url, g.entries.length]), [["b", "a", "https://github.com/a/b", 3], ["来源未记录", "", "", 7]]);
+  assert.deepEqual(mixed.map((g) => [g.project, g.owner, g.url, g.entries.length]), [["b", "a", "https://github.com/a/b", 3], ["来源未记录", "", "", 5]]);
   assert.deepEqual(splitRepo("https://github.com/a/b"), null);
   assert.deepEqual(splitRepo("a/b/c"), null);
 });
@@ -491,13 +497,13 @@ test("每个来源的一句话:照上游怎么记版本;搜索还能按项目名
   assert.match(sourceHint("commit"), /提交号和日期/);
   for (const name of ["file-explorer", "git-panel", "file-editor", "git-diff", "editor-links"]) assert.ok(searchMods("herdr-powertools").includes(name), name);
   assert.ok(!searchMods("herdr-powertools").includes("branch-pr"));
-  assert.ok(searchMods("github.com/ChmaraX").includes("herdr-nvim"));
+  assert.ok(searchMods("github.com/stefanoginella").includes("git-panel"));
   assert.ok(searchMods("stefanoginella").includes("editor-links"));
   // 功能里的词。
   assert.ok(searchMods("工作树检出").includes("branch-pr"));
   assert.ok(searchMods("审阅备注").includes("git-diff"));
   // 汉坊改动的类别和内容。
-  assert.deepEqual(searchMods("图标路径"), ["herdr-nvim-header"]);
+  assert.deepEqual(searchMods("PR 的文件列表"), ["branch-pr"]);
   assert.ok(searchMods("汉化").includes("file-editor") && !searchMods("汉化").includes("git-panel"));
   // 几个词都要对上:项目名称在两组里都不同的那个。
   assert.ok(searchMods("herdr-mods 面板").includes("branch-pr"));
@@ -506,11 +512,11 @@ test("每个来源的一句话:照上游怎么记版本;搜索还能按项目名
 
 test("两个组:搜索时两组各自给出对得上的目录名;上次停在哪个组记在单独的一个键里", () => {
   assert.deepEqual(GROUPS.map((g) => g.id), ["hanfang", "community"]);
-  const found = searchBoth("herdr-nvim");
-  // hf-pane 用到 herdr-nvim-header,名字里也带着这个词。
-  assert.deepEqual(found, { hanfang: ["hf-pane", "hf-links"], community: ["herdr-nvim", "herdr-nvim-header"] });
+  const found = searchBoth("file-editor");
+  // editor-links 依赖 file-editor,file-explorer 和 git-panel 反过来被 file-editor 依赖。
+  assert.deepEqual(found, { hanfang: [], community: ["file-explorer", "git-panel", "file-editor", "git-diff", "editor-links"] });
   // 两组加起来就是 searchMods 的结果,组里保持名单里的先后。
-  for (const q of ["", "菜单", "herdr-nvim", "没有这样的词"]) {
+  for (const q of ["", "菜单", "file-editor", "没有这样的词"]) {
     const both = searchBoth(q);
     assert.deepEqual([...both.hanfang, ...both.community].toSorted(), searchMods(q).toSorted(), q);
     for (const g of byGroup()) assert.deepEqual(both[g.id], g.entries.map((m) => m.name).filter((n) => searchMods(q).includes(n)), g.id);

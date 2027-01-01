@@ -63,7 +63,7 @@ const fileIo = () => ({
 export default class Settings extends View {
   init(_p, cx) {
     // 这个实例是「导出可更新列表」弹出的窗口(props 里带着清单原文 list),不是设置窗口:除了清单别的都不用。
-    // props 要用 props() 读(和 herdr-nvim、git-diff 一样),init 的第一个参数里没有它。
+    // props 要用 props() 读(和 git-diff、file-editor 一样),init 的第一个参数里没有它。
     this.list = typeof props()?.list === "string" ? props().list : null;
     if (this.list !== null) {
       this.exporting = true;

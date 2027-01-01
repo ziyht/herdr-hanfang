@@ -96,7 +96,6 @@
   "Open the worktree with": "用于打开 worktree 的程序",
   "\"Terminal\"": "\"终端\"",
   "Creating…": "创建中…",
-  "Use letters, numbers, dots, dashes or underscores for the worktree name.": "worktree 名称只能用字母、数字、点、横线或下划线。",
   "Git command failed.": "Git 命令失败。",
   "Enter a literal branch name.": "请输入字面分支名。",
   "That branch already exists. Choose a new branch name.": "该分支已存在。请换一个分支名。",
@@ -146,5 +145,7 @@
   "pad(unresolved, \"unresolved thread\")": "pad(unresolved, \"条未解决话题\", \"条未解决话题\")",
   "pad(unresolved, \"条未解决话题\")": "pad(unresolved, \"条未解决话题\", \"条未解决话题\")",
   "`${pad(counts.failure, \"check\")} failed`": "`${pad(counts.failure, \"项检查\", \"项检查\")} 失败`",
-  "`${pad(running, \"check\")} running`": "`${pad(running, \"项检查\", \"项检查\")} 进行中`"
+  "`${pad(running, \"check\")} running`": "`${pad(running, \"项检查\", \"项检查\")} 进行中`",
+  "Enter a worktree name.": "请输入 worktree 名称。",
+  "Choose a worktree name other than . or ..": "worktree 名称不能是 . 或 .."
 }

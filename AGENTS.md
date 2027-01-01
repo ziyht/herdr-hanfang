@@ -103,18 +103,18 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
      点行里的一个标签就切换筛选里有没有它(筛选是 AND;筛选中也照常画行里的标签,可点的标签悬停变色);
    - `hf-tip` 悬停信息弹层
    - `file-explorer`(顶栏「文件」面板)/ `file-editor`(编辑器,面板里点文件后在同一个标签页里打开)/
-     `editor-links`(⌘ 点击终端里的路径):三个一起复制自 stefanoginella/herdr-powertools 主干
-     `0c7c7c7`(2026-12-15),界面文字直接写成了中文,做法同 hf-tabs;mod.json 里指令面板的标题和分组名也改了,
+     `editor-links`(⌘ 点击终端里的路径):三个一起取自 stefanoginella/herdr-powertools 主干(各自的提交号见本段末尾),界面文字直接写成了中文,做法同 hf-tabs;mod.json 里指令面板的标题和分组名也改了,
      `words` 搜索词保留英文。内部名字没改:mod 名、指令 id(`file-editor.*`、`file-explorer.*`)、共享状态的键在三个 mod
-     之间互相引用,要改名得三个一起改,并同步 layouts/hanfang.json。布局 root 的 `link_handlers` 里 `editor-links` 排在
-     `hf-links` 前面。上游的 `*.test.mjs` 引用上游仓库的 `docs/tests/mod-view.mjs`,拷到这里跑不起来
+     之间互相引用,要改名得三个一起改,并同步 layouts/hanfang.json。布局 root 的 `link_handlers` 里只有 `editor-links`
+     (原来排在它后面的 `hf-links` 已删,见下文)。上游的 `*.test.mjs` 引用上游仓库的 `docs/tests/mod-view.mjs`,拷到这里跑不起来
      (原样,不是汉化弄坏的);其中的文案断言已跟着界面改成中文。改文案时按整条字串替换,不要用正则去碰
      shell 脚本、正则和按键名里的英文。这三个 mod 装在 COMMUNITY_MODS 里(拷贝到现场),不走字典汉化。
-     (2027-01-01 核对:上游仓库里找不到 `0c7c7c7` 这个提交,现在对不上 file-explorer / file-editor 是上游的哪一版,
-     见下文「社区 mod 的上游版本」;editor-links 对得上,是 `7502df1`。)
+     (2027-01-01 更新到上游主干:file-explorer 是 `7e4186c`(2026-12-25),file-editor 是 `ac48316`(2026-12-30),editor-links 是 `2b4ec19`(2026-12-20)。
+     更新前 file-explorer / file-editor 的底版分别是 `f7c6b2f`、`53e0ae9`(都是 2026-12-14);原先记的 `0c7c7c7` 在上游仓库里找不到这个提交,已作废;
+     依据见下文「社区 mod 的上游版本」。)
    - `git-panel`(顶栏「变更」面板,取代了布局里的 better-changes)/ `git-diff`(差异查看器,「文件」右键的「打开差异」
-     「打开历史」打开的就是它):原样复制自 stefanoginella/herdr-powertools 主干 `304c7c7`(2026-12-15)的 packages/git-panel、
-     packages/git-diff,界面还是英文,不走字典汉化。file-explorer 的 `menu.js` 按名字探测 `mods/git-diff/mod.json` 在不在,
+     「打开历史」打开的就是它):原样复制自 stefanoginella/herdr-powertools 主干的 packages/git-panel、
+     packages/git-diff(2026-12-15 加进仓库时是 `304c7c7`,2027-01-01 更新到 git-panel `ac48316`、git-diff `25d54f0`,都是 2026-12-30 的),界面还是英文,不走字典汉化。file-explorer 的 `menu.js` 按名字探测 `mods/git-diff/mod.json` 在不在,
      不在就不列这两项。git-diff 只显示指定的一个文件或提交,不能当面板入口单独打开。
    - 早期的四个 mod 已于 2027-01-01 从仓库删掉:`hanfang-files`(早期「浏览」面板)、原版 `better-tabs`、`better-changes`
      (早期「变更」面板)和 `files-zh`(Herdr 自带文件浏览器的汉化版)。**不要再把它们加回 OWN_MODS / COMMUNITY_MODS**,
@@ -123,7 +123,11 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
      打开它)。`better-icons` 的图标原来由 better-changes 读;仓库里的代码已经不读它,但配置目录里装着的社区 mod `better-files`
      仍按路径读 `mods/better-icons`,所以还留着。
      配置目录里旧的 `main-zh` 布局(汉坊最早那个版本的 `layouts/main-zh.json`)引用的 mod 都已经删掉或改名,Herdr 的布局列表里
-     也没有它;这个文件和它在 `layouts/.state/` 里的状态文件已于 2027-01-01 删除,不要加回来。删 mod 之前要搜过整个仓库、`layouts/`、
+     也没有它;这个文件和它在 `layouts/.state/` 里的状态文件已于 2027-01-01 删除,不要加回来。
+     `herdr-nvim` 和 `herdr-nvim-header` 也已于 2027-01-01 删掉(owner 不再用 Neovim,本机也没装):窗格标题栏改回由 `hf-pane` 直接画
+     (写法同 Herdr 自带布局的 `pane.header.content`),不要把这两个加回 COMMUNITY_MODS 或 `zh-mods-patch/dicts/`。
+     `hf-links`(「终端路径点击」,⌘ 点击路径时先交给 herdr-nvim 打开)也已于 2027-01-01 删除,它的作用已经没有了:
+     ⌘ 点击终端里的路径现在只由 `editor-links` 接,不要把它加回 OWN_MODS 或布局的 `link_handlers`。删 mod 之前要搜过整个仓库、`layouts/`、
      `keys.json`、`shared.json` 和其它 mod 的 `openOverlay` / `run("tab.new")`。
    - `hf-tabs` 标签栏:复制自社区 better-tabs(munza/herdr-mods 3.0.0),文案直接写成中文,
      之后按汉坊的需要改,和原版不再同步(mod.json 的 `cloned_from` 只是来源说明)。汉坊自己的改动在 views/pane-icons.js:标签里每个窗格一个图标
@@ -283,8 +287,8 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
 - 复制或升级一个社区 mod 之后要改 `local`。查更新只读上游、不改任何文件:结果写在
   `~/.config/herdr-app/data/hf-settings/mod-updates.json`(运行时文件,不进仓库),打开「mods」页时上一次查成功超过 24 小时就在后台再查一次,
   用 `gh`,没有时用 `curl`;查不到就沿用旧结果,页面不报错。
-file-explorer 和 file-editor 只写得出 `imported`(2026-12-15 加进仓库)和 `base`(`0c7c7c7`,当时记下的提交号;在上游仓库里对不上这一次提交,
-  所以不判「可更新」)。
+这五个 herdr-powertools 的 mod 现在都记提交:file-explorer 和 file-editor 是 2027-01-01 按 f7c6b2f、53e0ae9 定出底版后更新的,
+底版怎么定的写在各自的 `basis` 里(汉化过的文件和上游逐个比增、删的行数是否相等,再加没改过的文件的哈希)。
 - zh-mods-patch 不变量:pristine+dict == 现场(社区 mod 是例外件)
 - 符号链接健康:自有件(13 mod + 布局 + programs/my-icons/主题)链接在位、无断链
   (`ls -l ~/.config/herdr-app/mods/ | grep '\->'`);例外件现场改过需拷回仓库

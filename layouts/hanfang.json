@@ -142,12 +142,7 @@
                 "pane": {
                   "header": {
                     "content": {
-                      "mod": "herdr-nvim-header",
-                      "props": {
-                        "replaces": {
-                          "mod": "hf-pane"
-                        }
-                      }
+                      "mod": "hf-pane"
                     },
                     "reveal": "always",
                     "height": 30,
@@ -260,8 +255,7 @@
   ],
   "terminal_menu": "hf-menu",
   "link_handlers": [
-    "editor-links",
-    "hf-links"
+    "editor-links"
   ],
   "toast": "hf-toast"
 }

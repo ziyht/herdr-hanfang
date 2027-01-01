@@ -151,7 +151,7 @@ export function mediaFor(doc, path) {
   if (!absolute) return { error: "要在文件里直接显示图片,请用相对于这个文档的路径。", retryable: false };
   if (format(absolute) !== "image") return { error: "只有位图图片能在文件里直接预览。", retryable: false };
   const entry = state.entries.get(absolute);
-  if (!state.sources.has(absolute)) return { error: `Only the first ${MAX_IMAGES} distinct images are loaded inline.`, retryable: false };
+  if (!state.sources.has(absolute)) return { error: `只内联加载前 ${MAX_IMAGES} 张不同的图片。`, retryable: false };
   if (!entry) return null;
   if (entry.error) return { error: entry.error, retryable: true };
   if (!entry.media) return null;

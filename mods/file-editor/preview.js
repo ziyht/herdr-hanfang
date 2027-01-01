@@ -9,8 +9,9 @@ const MAX_BYTES = 50 * 1024 * 1024;
 const RASTER = /\.(png|jpe?g|gif|webp|bmp|ico|icns|tiff?|hei[cf]|avif)$/i;
 // Keep an automatically loaded Markdown asset below Core's 8 MiB stdout limit.
 const MAX_INLINE_BYTES = 8 * 1024 * 1024 - 1;
-const MAX_INLINE_PIXELS = 40_000_000;
-const INLINE_FORMAT = {
+const INLINE_IMAGE = { pixels: 40_000_000, memory: "256MiB", disk: "0" };
+const FULL_IMAGE = { pixels: 64_000_000, memory: "1GiB", disk: "2GiB" };
+const RASTER_FORMAT = {
   png: "png", jpg: "jpeg", jpeg: "jpeg", gif: "gif", webp: "webp", bmp: "bmp", ico: "ico",
   icns: "icns", tif: "tiff", tiff: "tiff", heic: "heic", heif: "heic", avif: "avif",
 };
@@ -196,7 +197,7 @@ export async function readMedia(path, on, kind, info, previous, page) {
         pdfPage({ ...base, ...pdf, cache: new Map() }, page), stamp);
       return { ...base, ...result };
     }
-    const image = await raster(source, dir);
+    const image = await raster(source, dir, extension, FULL_IMAGE);
     return { ...image, dir, key: info.key, kind, path };
   } catch (error) {
     await discard(dir);
@@ -230,7 +231,7 @@ fi`;
       throw new Error("这张图片超出了 8 MiB 的直接预览上限");
     }
     if (!current()) return null;
-    const media = await raster(source, dir, INLINE_FORMAT[extension], run);
+    const media = await raster(source, dir, extension, INLINE_IMAGE, run);
     if (!current()) return null;
     await unlink(source);
     if (!current()) return null;
@@ -288,12 +289,15 @@ async function pngSize(file, run = exec) {
   return { width, height };
 }
 
-async function raster(source, dir, inlineFormat = null, run = exec) {
+async function raster(source, dir, extension, budget, run = exec) {
   // Header-only probes can succeed for broken images. Decode to a bounded PNG before
   // giving anything to GPUI, whose image element has no load/error callback.
-  const file = `${dir}/image.png`, first = `${inlineFormat ? inlineFormat + ":" : ""}${source}[0]`;
+  const decoder = RASTER_FORMAT[extension];
+  if (typeof decoder !== "string") throw new Error("不支持的图片格式");
+  const file = `${dir}/image.png`, first = `${decoder}:${source}[0]`;
   const sizeLimit = (width, height) => {
-    if (inlineFormat && width * height > MAX_INLINE_PIXELS) throw new RangeError("这张图片太大,不能直接解码预览");
+    if (![width, height].every(n => Number.isSafeInteger(n) && n > 0)) throw new Error("缺少图片尺寸");
+    if (width * height > budget.pixels) throw new RangeError(`这张图片超过 ${budget.pixels / 1e6} 百万像素的预览上限`);
   };
   if (app()?.platform === "macos") {
     try {
@@ -301,7 +305,7 @@ async function raster(source, dir, inlineFormat = null, run = exec) {
       const width = Number(/pixelWidth:\s*(\d+)/.exec(output)?.[1]);
       const height = Number(/pixelHeight:\s*(\d+)/.exec(output)?.[1]);
       const detected = /format:\s*(\w+)/.exec(output)?.[1];
-      if (width && height && (!inlineFormat || detected === inlineFormat)) {
+      if (width && height && RASTER_FORMAT[detected] === decoder) {
         sizeLimit(width, height);
         const resize = Math.max(width, height) > 2400 ? ["-Z", "2400"] : [];
         await checked("sips", ["-s", "format", "png", ...resize, source, "--out", file], { timeout: 8000 }, run);
@@ -313,11 +317,10 @@ async function raster(source, dir, inlineFormat = null, run = exec) {
       // Use ImageMagick for formats this macOS version cannot decode.
     }
   }
-  const limits = inlineFormat ? ["-limit", "memory", "256MiB", "-limit", "map", "256MiB", "-limit", "disk", "0"] : [];
+  const limits = ["-limit", "memory", budget.memory, "-limit", "map", budget.memory, "-limit", "disk", budget.disk];
   try {
     const output = await checked("magick", ["identify", ...limits, "-ping", "-format", "%w %h", first], { timeout: 4000 }, run);
     const [width, height] = output.split(/\s+/).map(Number);
-    if (!width || !height) throw new Error("缺少图片尺寸");
     sizeLimit(width, height);
     await checked("magick", [...limits, first, "-resize", "2400x2400>", file], { timeout: 8000 }, run);
     const { width: displayWidth, height: displayHeight } = await pngSize(file, run);

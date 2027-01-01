@@ -27,9 +27,6 @@ This product includes:
      Shipped as the English originals; zh-mods-patch/dicts/*.json provide
      Chinese translations applied in place (dictionary-based string
      replacement) at install time.
-   - mods/herdr-nvim, mods/herdr-nvim-header from ChmaraX/herdr-nvim
-     (MIT License): https://github.com/ChmaraX/herdr-nvim
-     herdr-nvim-header is locally modified to reference the hf-pane header
    - mods/hf-sidebar is a modified fork of better-sidebar, and
      mods/hanfang-spaces/git/pr-status.js is copied from it (both Apache
      License 2.0, munza/herdr-mods); the same license and attribution

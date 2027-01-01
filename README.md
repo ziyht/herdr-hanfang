@@ -25,7 +25,7 @@
 | [命令历史和命令状态](#命令历史和命令状态) | 每个终端有自己的命令历史;命令跑完,终端图标按结果显示颜色 | 可选,`shell/hanfang.zsh` |
 | [Hermes 集成](#hermes-集成可选) | Hermes 终端显示自己的图标、状态和上下文用量 | 可选,`hermes-bridge` |
 | 中文界面 | 侧栏、标签栏、右键菜单、通知、状态栏、设置页都是中文 | `hf-*` 翻译系列 mod、`zh-mods-patch`、`zh-patch` |
-| [配置页](#配置页) | 侧栏左下角的「汉坊」打开一个窗口,开关侧栏、标签栏、会话恢复的各项功能,改完立即生效;「mods」页列出全部 26 个 mod(汉坊的和社区的),可以隐藏界面里的块、停用用不到的汉坊 mod(停用后要重启),按「汉坊 mod」「社区 mod」切换着看,社区 mod 按来源分组并显示上游有没有新版本 | 自制 `hf-settings` |
+| [配置页](#配置页) | 侧栏左下角的「汉坊」打开一个窗口,开关侧栏、标签栏、会话恢复的各项功能,改完立即生效;「mods」页列出全部 23 个 mod(汉坊的和社区的),可以隐藏界面里的块、停用用不到的汉坊 mod(停用后要重启),按「汉坊 mod」「社区 mod」切换着看,社区 mod 按来源分组并显示上游有没有新版本 | 自制 `hf-settings` |
 
 每个功能的细节和限制见 [FEATURES.md](FEATURES.md)。
 
@@ -234,12 +234,12 @@ Herdr 重启、或者机器重启之后,终端会变成一个新的空 shell,age
 
 改动立即生效,不用重启。和默认值不同的设置,名称前有一个小圆点,底栏写着差几项;底栏的「全部恢复默认」把这三个分类的全部设置恢复成默认值。每一项的含义见 [FEATURES.md](FEATURES.md#settings-page)。
 
-「mods」列出装在配置目录里的 26 个 mod,分两组:「汉坊 mod」(目录名以 `hf-` 开头的 16 个)和「社区 mod」(10 个)。搜索框下面是连在一起的「汉坊 mod」「社区 mod」两个按钮,选中的一个有底色,一次只显示这一组,会记住上次选的组。每个一行:第一行是英文目录名、中文名和版本号,最右边是「配置」(只有汉坊侧栏、汉坊标签栏、汉坊恢复会话有,点了切到那一页设置)和开关;下面是「功能」「依赖」「被依赖」,没有内容的行不显示。搜索框在这一页同时搜两组:目录名、中文名、功能、和它相连的 mod 的名字,社区 mod 还按项目名称、仓库地址和汉坊改动的内容搜;按钮上写着各组对得上几个,一个都没有的那一组变淡。
+「mods」列出装在配置目录里的 23 个 mod,分两组:「汉坊 mod」(目录名以 `hf-` 开头的 15 个)和「社区 mod」(8 个)。搜索框下面是连在一起的「汉坊 mod」「社区 mod」两个按钮,选中的一个有底色,一次只显示这一组,会记住上次选的组。每个一行:第一行是英文目录名、中文名和版本号,最右边是「配置」(只有汉坊侧栏、汉坊标签栏、汉坊恢复会话有,点了切到那一页设置)和开关;下面是「功能」「依赖」「被依赖」,没有内容的行不显示。搜索框在这一页同时搜两组:目录名、中文名、功能、和它相连的 mod 的名字,社区 mod 还按项目名称、仓库地址和汉坊改动的内容搜;按钮上写着各组对得上几个,一个都没有的那一组变淡。
 
 - **界面里的块**(侧栏、标签栏、文件面板等):用「隐藏」开关收起来,可以随时再打开。隐藏只是不显示,mod 还在运行。
 - **被依赖的**:不能在这里操作,行上写着「不能停用」和被谁使用。
 - **可以停用的**:用开关停用或重新启用。停用就是把 mod 的目录从 `~/.config/herdr-app/mods/` 挪到 `~/.config/herdr-app/mods-disabled/`,启用是挪回来。改完要点窗口右下角的「重启界面」才生效,窗口不会自己重启。
-- **社区 mod**:按来源的仓库分组(herdr-powertools、herdr-mods、herdr-nvim),组标题是项目名称和作者,点项目名称打开仓库地址;汉坊改过的 mod 多一行「汉坊改动」,写着类别的标签,鼠标停上去看具体内容。第一行写本地版本(社区 mod 不读 `mod.json`,照仓库里的记录写)和上游有没有新版本:上游比本地新时标着「可更新:上游 <版本>」;没查到上游版本、或者没记下本地版本时写着「未记录」。打开这一页时,如果上一次查更新已超过 24 小时,就在后台再查一次,也可以在「社区 mod」这组的切换按钮右边点「检查更新」;查更新要用 `gh`(没有时用 `curl`)访问 GitHub 在线对比,所以离线时一直显示「未记录」或上一次的结果。这一页只显示,不替你升级。
+- **社区 mod**:按来源的仓库分组(herdr-powertools、herdr-mods),组标题是项目名称和作者,点项目名称打开仓库地址;汉坊改过的 mod 多一行「汉坊改动」,写着类别的标签,鼠标停上去看具体内容。第一行写本地版本(社区 mod 不读 `mod.json`,照仓库里的记录写)和上游有没有新版本:上游比本地新时标着「可更新:上游 <版本>」;没查到上游版本、或者没记下本地版本时写着「未记录」。打开这一页时,如果上一次查更新已超过 24 小时,就在后台再查一次,也可以在「社区 mod」这组的切换按钮右边点「检查更新」;查更新要用 `gh`(没有时用 `curl`)访问 GitHub 在线对比,所以离线时一直显示「未记录」或上一次的结果。这一页只显示,不替你升级。
 - **导出可更新列表**:「社区 mod」这一组的切换按钮右边有「检查更新」和「导出可更新列表」。点「导出可更新列表」会弹出一个新窗口(设置窗口先让开,新窗口关掉后再回到设置),里面是标着「可更新」的社区 mod 清单(Markdown 原文),点窗口里的「复制」就能粘贴给 agent 去更新,不往磁盘上写文件。记录不是当天查的,弹出前先查一次。清单按来源仓库分组,每个 mod 一行,写着目录名、本地版本、上游版本和汉坊改动;能判断但没有新版本的不列,没法判断是否更新的单独列在清单末尾(不表示要更新)。
 
 不在名单里的 mod,这一页不碰。完整说明见 [FEATURES.md](FEATURES.md#mod-manager)。
@@ -266,7 +266,6 @@ osascript -e 'quit app "Herdr"'; sleep 3; open -a Herdr
 | `install.sh` | 跑不了,它需要 bash、`rsync`、符号链接和 `python3`。需要照它的步骤手动安装 |
 | 界面汉化 `zh-patch` | 不可用。它靠 macOS 专有的文件锁,设置页、命令面板、欢迎页等保持英文 |
 | PR 面板、议题面板 | 不可用。它们带的辅助程序是 macOS(arm64)版的 |
-| `herdr-nvim` | 只在它当初安装的那台机器上可用 |
 | 依赖 `sh` 的功能 | 一部分不可用。Git for Windows 自带 `sh`,但默认不在 PATH 里。变更面板会自己找到它;机器列表、移动标签页、恢复会话、子代理窗格等直接调用 `sh` 的地方会报找不到程序 |
 | 快捷键 | 未验证。键位表里写的是 `cmd-*`,Herdr 在 Windows 上是否把它当作 Ctrl 还没有确认 |
 
@@ -287,7 +286,6 @@ Herdr 升级后,把每个 `mods/hf-<name>` 与新版 `mods/<name>` 逐对比较,
 Apache-2.0,见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)。
 
 - `hf-sidebar`、`hf-tabs` 由 [munza/herdr-mods](https://github.com/munza/herdr-mods) 里的 better-sidebar、better-tabs 改编而来(Apache-2.0);better-icons、branch-pr、branch-issue 也来自这个仓库。
-- `file-explorer`、`file-editor`、`editor-links`、`git-panel`、`git-diff` 复制自 [stefanoginella/herdr-powertools](https://github.com/stefanoginella/herdr-powertools)(2026-12-15 的主干)。前三个的界面文字改成了中文。`file-explorer/icons` 里是 Material Design 图标(MIT),许可见该目录。
-- `herdr-nvim`、`herdr-nvim-header` 来自 [ChmaraX/herdr-nvim](https://github.com/ChmaraX/herdr-nvim)(MIT,header 有本地修改)。
+- `file-explorer`、`file-editor`、`editor-links`、`git-panel`、`git-diff` 复制自 [stefanoginella/herdr-powertools](https://github.com/stefanoginella/herdr-powertools)(2026-12-15 加进仓库,2027-01-01 各自更新到 2026-12-20 到 2026-12-30 的主干)。`file-explorer`、`file-editor` 的界面文字改成了中文。`file-explorer/icons` 里是 Material Design 图标(MIT),许可见该目录。
 - `mods/hf-*` 里的翻译系列 mod 和 `zh-patch/` 由 Herdr 自带的 mod 和界面源码翻译而来,部分译文借自 [yzj160212/herdr-zh](https://github.com/yzj160212/herdr-zh)(Apache-2.0)。
 - 图标来自 [Lucide](https://lucide.dev)(ISC);主题配色是 Catppuccin Mocha。

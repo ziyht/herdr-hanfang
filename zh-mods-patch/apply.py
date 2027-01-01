@@ -9,7 +9,7 @@ import json, os, shutil, subprocess, sys
 HOME = os.environ.get("HERDR_APP_HOME", os.path.expanduser("~/.config/herdr-app"))
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODS = os.path.join(HOME, "mods")
-SKIP_FILES = {".herdr-nvim", "runtime-stamp", "jsconfig.json"}
+SKIP_FILES = {"runtime-stamp", "jsconfig.json"}
 SKIP_DIRS = {".cache", "bin", "node_modules", ".git"}
 
 def mod_files(mod):

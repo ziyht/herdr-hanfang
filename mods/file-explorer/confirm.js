@@ -5,10 +5,10 @@
 
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { props, closeOverlay, openOverlay, theme, window } from "herdr";
+import { props, closeOverlay, openOverlay, theme } from "herdr";
 import * as ops from "./ops.js";
 import { names } from "./selection.js";
-import { formatShortcut } from "./shortcut.js";
+import * as C from "./controls.js";
 
 const MOD = "file-explorer";
 
@@ -33,7 +33,8 @@ export function deleteQuestion(root, on, items) {
 
 export function askToDelete(root, on, items) {
   if (!items.length) return;
-  openOverlay({ mod: MOD, kind: "dialog", width: 440, height: 196, props: { confirm: deleteQuestion(root, on, items) } });
+  // Asked from a menu that Space or M opened, the tree takes the keyboard back after it (main.js, close()).
+  openOverlay({ mod: MOD, kind: "dialog", width: 440, height: 196, props: { confirm: deleteQuestion(root, on, items), refocus: props()?.refocus === true } });
 }
 
 export default class Confirm {
@@ -51,8 +52,6 @@ export default class Confirm {
   render() {
     const t = theme();
     const p = props() ?? {}, c = p.confirm ?? {};
-    const button = (id, label, bg, fg, onClick) =>
-      h_flex().id(id).h(32).px(14).items_center().rounded(8).border_1().border_color(id === "no" ? t.input : bg).bg(bg).text_color(fg).cursor_pointer().hover((s) => s.opacity(0.88)).on_click(onClick).child(label);
     return v_flex()
       .id("confirm")
       .track_focus(this.handle)
@@ -70,19 +69,18 @@ export default class Confirm {
       .rounded(8)
       .bg(t.popover)
       .text_size(13)
-      .child(h_flex().items_center().gap(8).child(div().flex_1().min_w(0).truncate().text_size(15).font_semibold().text_color(t.foreground).child(c.title ?? "确定吗?")).child(div().flex_none().text_size(11).text_color(t.dim).child(formatShortcut("escape", window()?.platform === "macos"))))
-      .child(div().flex_1().min_h(0).text_color(t.muted).child(c.detail ?? ""))
+      .child(h_flex().items_center().gap(8).child(div().flex_1().min_w(0).truncate().text_size(15).font_semibold().text_color(t.foreground).child(c.title ?? "确定吗?")).child(C.esc(t, () => closeOverlay(p.overlay))))
+      .child(div().flex_1().min_h(0).overflow_y_scrollbar().text_color(t.muted).child(c.detail ?? ""))
       .child(
         h_flex()
           .justify_end()
           .gap(8)
-          .text_size(12)
-          .child(button("no", "取消", t.raised, t.foreground, () => closeOverlay(p.overlay)))
+          .child(C.button(t, "no", "取消", () => closeOverlay(p.overlay)))
           // Red for what can't be undone, with the terminal's background as its text: light on
           // red in a light theme, dark on red in a dark one.
           .child(c.danger
-            ? button("yes", c.button ?? "删除", t.ansi1, t.background, () => this.yes())
-            : button("yes", c.button ?? "确认", t.solid, t.solid_foreground, () => this.yes())),
+            ? C.button(t, "yes", c.button ?? "删除", () => this.yes(), { kind: "red" })
+            : C.button(t, "yes", c.button ?? "确认", () => this.yes(), { kind: "primary" })),
       );
   }
 }

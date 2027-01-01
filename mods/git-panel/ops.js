@@ -34,7 +34,8 @@
 
 import { exec, shared, setShared, home } from "herdr";
 import { READ, parseStatus } from "./git.js";
-import { guard, probe } from "./git-guard.js";
+import { guard, probe, gitArgs } from "./git-guard.js";
+import { directoryPrefix } from "./git-path.js";
 import { sh } from "./sh.js";
 export { probe };
 
@@ -43,9 +44,11 @@ const KEY = "git-panel.request";
 const FRESH = 10000;
 // A push or a fetch waits for the network, and a commit for the repository's hooks.
 const LONG = 120000;
+// A prompt for a password would wait for ever. Native Windows has no env on its PATH.
+const NET = 'GIT_TERMINAL_PROMPT=0; export GIT_TERMINAL_PROMPT; exec git "$@"';
 
 export function request(r) {
-  setShared(KEY, { ...r, at: Date.now() });
+  setShared(KEY, { ...r, requestedAt: Date.now() });
 }
 
 export const waiting = () => Boolean(shared(KEY));
@@ -55,7 +58,7 @@ export const waiting = () => Boolean(shared(KEY));
 export function take(mine) {
   const r = shared(KEY);
   if (!r) return null;
-  const fresh = Date.now() - (r.at ?? 0) < FRESH;
+  const fresh = Date.now() - (r.requestedAt ?? r.at ?? 0) < FRESH;
   if (fresh && !mine(r)) return null;
   setShared(KEY, null);
   return fresh ? r : null;
@@ -107,7 +110,7 @@ const HARMLESS = new Set(["fetch"]);
 // Check the checkout separately so a stale selection can offer Refresh without
 // suggesting it for an operation in progress or an inaccessible checkout.
 async function refused(r, git) {
-  const reason = await guard(r.root, r.on, git, null, !HARMLESS.has(r.op));
+  const reason = await guard(r.root, r.on, git, null, !HARMLESS.has(r.op), r.repo);
   if (reason) return { error: reason };
   if (r.expect) {
     const changed = await guard(r.root, r.on, git, r.expect, false);
@@ -119,6 +122,12 @@ async function refused(r, git) {
   // staging or committing everything would commit the conflict marks.
   if ((r.op === "commit" && r.all) || (r.op === "stage" && !r.paths?.length)) {
     const unmerged = await git(["ls-files", "--unmerged"]);
+    if (unmerged.code) return { error: "Couldn't check for conflicts." };
+    if (r.repo) {
+      const changes = await git(["diff", "--no-renames", "--diff-filter=D", "--name-only", "-z"]);
+      if (changes.code || changes.stderr || changes.stdout)
+        return { error: "Check missing files and stage changes individually before committing." };
+    }
     if (unmerged.stdout.trim()) return { error: "Some files are in conflict: resolve them, and stage each one, first" };
   }
   return null;
@@ -152,19 +161,45 @@ function discardCollision(deleted, entries, ignoreCase) {
   return null;
 }
 
-// Runs a request. { unmerged: true } asks the panel for a second confirmation.
+// These actions can replace files outside the project folder. Ask after the
+// branch picker has resolved a remote branch to the actual Git operation.
+function worktreeQuestion(r) {
+  switch (r.op) {
+    case "pull":
+      return { title: "Pull changes?", detail: r.expect?.branch ? `Pull changes into “${r.expect.branch}”.` : "Pull changes into the current branch.", button: "Pull" };
+    case "switch":
+      return { title: "Switch branches?", detail: `Switch to “${r.branch}”.`, button: "Switch" };
+    case "track":
+      return { title: "Switch branches?", detail: `Create and switch to a branch that tracks “${r.name.replace(/^refs\/remotes\//, "")}”.`, button: "Switch" };
+    case "branch":
+      return r.go ? { title: "Create and switch branches?", detail: `Create and switch to “${r.name}”.`, button: "Create and switch" } : null;
+    case "stash-apply":
+      return { title: "Apply this stash?", detail: `Apply “${r.ref}” and keep it in Stashes.`, button: "Apply" };
+    case "stash-pop":
+      return { title: "Apply and drop this stash?", detail: `Apply “${r.ref}” and drop it if Git succeeds.`, button: "Apply and drop" };
+  }
+}
+
+// A question returns before running Git. { unmerged: true } asks the panel for a second confirmation.
 // Otherwise resolves with { error }, or with {} or { note } (something to say).
 export async function perform(r) {
   const at = { cwd: r.root, on: r.on };
-  const git = (args) => exec("git", [...READ, ...args], at);
+  if (r.repo && (!r.repo.root || ["discard-all", "stash"].includes(r.op)))
+    return { error: "This action needs a regular checkout." };
+  if (r.repo && r.worktreeConfirmed !== true) {
+    const confirm = worktreeQuestion(r);
+    if (confirm) return { confirm };
+  }
+  // Settings can change during any command, even between staging and committing.
+  const prefix = () => r.repo ? gitArgs(r.repo, r.root, r.on) : [];
+  const git = (args) => exec("git", [...prefix(), ...READ, ...args], at);
   // A path is that file and no other: without this git reads `*`, `[` and a first `:` in a
   // name as a pattern, and "x*" would be every file that starts with x.
-  const write = (args) => exec("git", ["--literal-pathspecs", ...args], { ...at, timeout: LONG });
+  const write = (args) => exec("git", [...prefix(), "--literal-pathspecs", ...args], { ...at, timeout: LONG });
   // Whole-worktree stashes have no path arguments. With --literal-pathspecs, Git can
   // save untracked files but leave them in the worktree when it cleans up.
   const stash = (args) => exec("git", ["stash", "push", ...args], { ...at, timeout: LONG });
-  // A prompt for a password would wait for ever: nobody is there to answer it.
-  const net = (args) => exec("env", ["GIT_TERMINAL_PROMPT=0", "git", ...args], { ...at, timeout: LONG });
+  const net = (args) => sh(["-c", NET, "git-net", ...prefix(), ...args], { ...at, timeout: LONG });
   const done = (result, fallback, note) => (result.code === 0 ? (note ? { note } : {}) : { error: complaint(result, fallback) });
   try {
     const why = await refused(r, git);
@@ -183,7 +218,7 @@ export async function perform(r) {
         if (force && !tip) return { error: "Select the branch again before deleting it" };
         const result = force
           ? await write(["branch", "-D", "--", r.name])
-          : await sh(["-c", 'LC_ALL=C git --literal-pathspecs branch -d -- "$1"', "git-branch", r.name], { ...at, timeout: LONG });
+          : await sh(["-c", 'LC_ALL=C git "$@"', "git-branch", ...prefix(), "--literal-pathspecs", "branch", "-d", "--", r.name], { ...at, timeout: LONG });
         if (result.code === 0) return {};
         // Git has no distinct exit code for this refusal. Match its C-locale diagnostic only.
         if (!force && /^error: the branch '.*' is not fully merged\.?$/im.test(result.stderr)) return { unmerged: true };
@@ -205,7 +240,15 @@ export async function perform(r) {
       case "stash-apply": return done(await write(["stash", "apply", r.ref]), "The stash could not be applied");
       case "stash-pop": return done(await write(["stash", "pop", r.ref]), "The stash could not be applied");
       case "stash-drop": return done(await write(["stash", "drop", r.ref]), "The stash could not be dropped");
-      case "stage": return done(await write(r.paths?.length ? ["add", "-A", "--", ...r.paths] : ["add", "-A"]), "It could not be staged");
+      case "track-file": {
+        if (!r.repo?.root || !r.path || /(^|[\\/])\.\.?([\\/]|$)|^[\\/]|^[a-z]:/i.test(r.path))
+          return { error: "Choose a file inside the worktree." };
+        const file = directoryPrefix(r.root) + r.path;
+        const check = await sh(["-c", '[ -f "$1" ] && [ ! -L "$1" ]', "git-file", file], at);
+        if (check.code || file.startsWith(directoryPrefix(r.repo.gitDir))) return { error: "Choose one regular file outside the Git directory." };
+        return done(await write(["add", "-f", "--", r.path]), "Couldn't stage the file.");
+      }
+      case "stage": return done(await write(["add", r.repo ? "-u" : "-A", ...(r.paths?.length ? ["--", ...r.paths] : [])]), "It could not be staged");
       // `reset` and not `restore --staged`: it also works before the first commit.
       case "unstage": return done(await write(r.paths?.length ? ["reset", "-q", "--", ...r.paths] : ["reset", "-q"]), "It could not be unstaged");
       case "discard": {
@@ -213,7 +256,7 @@ export async function perform(r) {
         // again. All of them, what is staged too: the file is as the last commit has it. Not
         // `--keep-index`, which would leave the staged part: that stash can't be applied
         // again over the staged part without a conflict.
-        const result = await write(["stash", "push", "--include-untracked", "-m", `Discarded: ${r.path}`, "--", r.path]);
+        const result = await write(["stash", "push", ...(r.repo ? [] : ["--include-untracked"]), "-m", `Discarded: ${r.path}`, "--", r.path]);
         return done(result, "It could not be discarded", "Kept as a stash");
       }
       case "discard-all": {
@@ -238,7 +281,7 @@ export async function perform(r) {
       }
       case "commit": {
         if (r.all) {
-          const staged = await write(["add", "-A"]);
+          const staged = await write(["add", r.repo ? "-u" : "-A"]);
           if (staged.code !== 0) return { error: complaint(staged, "The changes could not be staged") };
         }
         return done(await write(["commit", "-m", r.message]), "The commit failed");
