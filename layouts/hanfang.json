@@ -14,7 +14,7 @@
           "id": "brand",
           "type": "block",
           "content": {
-            "mod": "workspace-chrome-zh"
+            "mod": "hanfang-workspace-chrome"
           },
           "size": {
             "px": 46
@@ -41,7 +41,7 @@
           "id": "sidebar-footer",
           "type": "block",
           "content": {
-            "mod": "workspace-chrome-zh",
+            "mod": "hanfang-workspace-chrome",
             "props": {
               "footer": true
             }
@@ -145,7 +145,7 @@
                       "mod": "herdr-nvim-header",
                       "props": {
                         "replaces": {
-                          "mod": "pane-zh"
+                          "mod": "hanfang-pane"
                         }
                       }
                     },
@@ -223,7 +223,7 @@
           "id": "status",
           "type": "block",
           "content": {
-            "mod": "workspace-status-zh"
+            "mod": "hanfang-workspace-status"
           },
           "size": {
             "px": 28
@@ -258,10 +258,10 @@
     12,
     16
   ],
-  "terminal_menu": "menu-zh",
+  "terminal_menu": "hanfang-menu",
   "link_handlers": [
     "editor-links",
     "hanfang-links"
   ],
-  "toast": "toast-zh"
+  "toast": "hanfang-toast"
 }

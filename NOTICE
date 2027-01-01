@@ -5,7 +5,7 @@ This product includes:
 1. Chinese-language derivative works of the Herdr desktop app's shipped mods
    and frame screens (https://herdr.dev, Apache License 2.0):
 
-   - mods/*-zh/ are Chinese translations of Herdr's shipped mods (machine-add,
+   - mods/hanfang-* derived from Herdr's shipped mods are Chinese translations of Herdr's shipped mods (machine-add,
      menu, pane, picker, toast, workspace-chrome,
      workspace-status, worktree), cloned at Herdr 0.1.16 and translated.
    - zh-patch/zh/*.js are Chinese translations of Herdr's shipped mod and
@@ -29,7 +29,7 @@ This product includes:
      replacement) at install time.
    - mods/herdr-nvim, mods/herdr-nvim-header from ChmaraX/herdr-nvim
      (MIT License): https://github.com/ChmaraX/herdr-nvim
-     herdr-nvim-header is locally modified to reference the pane-zh header
+     herdr-nvim-header is locally modified to reference the hanfang-pane header
    - mods/hanfang-sidebar is a modified fork of better-sidebar, and
      mods/hanfang-spaces/git/pr-status.js is copied from it (both Apache
      License 2.0, munza/herdr-mods); the same license and attribution
@@ -39,7 +39,7 @@ This product includes:
 
 3. Third-party assets:
 
-   - Icon SVGs (mods/workspace-chrome-zh/*.svg and other mod assets)
+   - Icon SVGs (mods/hanfang-workspace-chrome/*.svg and other mod assets)
      originate from Lucide (https://lucide.dev), ISC License, as shipped
      with Herdr.
    - themes/catppuccin.json follows the Catppuccin Mocha palette

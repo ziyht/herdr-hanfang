@@ -19,7 +19,7 @@ tools/extract.py        JS 字符串字面量提取器（递归下降，处理�
 | branch-pr | 150 | PR 面板；**发给 agent 的 prompt 刻意留英文**（对 LLM 更稳） |
 | branch-issue | 106 | 议题面板；同样 prompt 留英文 |
 
-## 翻译约定（与 -zh 系列一致）
+## 翻译约定（与 hanfang-* 翻译系列一致）
 
 - Agent / Worktree / Herdr / nvim / PR 等术语保留英文
 - 全角标点、… 省略号；加载中… / 正在加载文件… 等既有句式
@@ -39,4 +39,4 @@ tools/extract.py        JS 字符串字面量提取器（递归下降，处理�
 1. 升级 mod 本体（herdr-nvim 重跑 installer；branch-pr/branch-issue `go -C helper run ./install --update`；其他 rsync）
 2. `./apply.sh`——匹配到的自动翻译；未匹配的列出来
 3. 把未匹配的（上游改了措辞）补进 dicts/*.json 再跑一次
-4. herdr-nvim 升级还会重置 herdr-nvim-header 的 pane-zh 底座(按仓库 NOTICE 所述重新修改)
+4. herdr-nvim 升级还会重置 herdr-nvim-header 的 hanfang-pane 底座(按仓库 NOTICE 所述重新修改)

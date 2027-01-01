@@ -224,5 +224,5 @@ shell/install.sh --remove # 回滚
   "cmd-shift-e": "herdr-nvim.reveal"
   ```
 
-- **⌘P** 指向中文 picker(`"cmd-p": "mod.open:picker-zh"`),由 `install.sh` 自动合并:已经是 `picker-zh` 时跳过,是 Herdr 默认的 `mod.open:picker` 就替换,其它自定义绑定不覆盖。`keys.json` 自定义过之后就是你的文件,升级不再补默认键位。
+- **⌘P** 指向中文 picker(`"cmd-p": "mod.open:hanfang-picker"`),由 `install.sh` 自动合并:已经是 `hanfang-picker` 时跳过,是 Herdr 默认的 `mod.open:picker` 就替换,其它自定义绑定不覆盖。`keys.json` 自定义过之后就是你的文件,升级不再补默认键位。
 - **Codex 图标**:`programs.json` 把 Codex 的图标换成单色的 OpenAI 标,随状态着色,和其它 agent 一致。不装它只是 Codex 显示为默认的多色图标。

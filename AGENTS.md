@@ -10,12 +10,12 @@ Herdr 桌面版的中文工作台发布包:布局 `hanfang.json` + mod 全家桶
 layouts/ 等固定位置,不会把它当成模块或布局,里面的文件变了也没反应——实测过 CPU 无变化)。
 本机 2026-12-10 已从 `~/projects/ziyht/herdr-hanfang` 搬到这里;仓库再搬家后重跑 install.sh 即可(它会重建断掉的链接)。
 **符号链接架构(2026-11-24 起):仓库即现场**——
-自有件(布局、hanfang-*/-zh mod、programs.json、my-icons、主题)由 install.sh 符号
+自有件(布局、hanfang-* mod、programs.json、my-icons、主题)由 install.sh 符号
 链接进现场,改现场=改仓库,git status 即时可见,无回写问题;例外件(社区 mod、
 zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合并(zh-mods-patch 的引擎和字典
 由 install.sh 每次从仓库同步到现场,只有 pristine/ 快照是现场自己的),
 **只有这些才有"两边同步"**,改完现场记得拷回仓库。keys.json 由 install.sh 第 3 步
-只合并一条 `cmd-p → mod.open:picker-zh`(Herdr 默认值或缺失时才写,自定义绑定不覆盖)。
+只合并一条 `cmd-p → mod.open:hanfang-picker`(Herdr 默认值或缺失时才写,自定义绑定不覆盖)。
 install.sh 第 5 步只读检查 zh-patch(装过才检查):记录的译文版本 ≠ Herdr 版本、或本机的界面文件
 和仓库 `zh-patch/zh/` 不一致时提醒并给出更新命令,**不代为应用或还原**(那要改应用自带的文件,由用户决定);
 2026-12-29 加,起因是 0.1.21 的译文移植好后一直没装到本机。目标文件清单从 `zh-patch/apply.sh` 的
@@ -24,12 +24,12 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
 ## 四层架构(改动前先定位你要动的层)
 
 1. **布局层** `layouts/hanfang.json` — 窗口结构,树形 JSON,热重载
-2. **-zh 翻译族** — shipped mod 的中克隆(menu-zh 等),按 0.1.21 源码逐行对齐
+2. **`hanfang-*` 翻译族** — shipped mod 的中克隆(hanfang-menu 等),按 0.1.21 源码逐行对齐
 3. **zh-mods-patch 字典** — 社区 mod 英文底版 + dicts/*.json 就地替换;
    **不变量:`pristine/<mod>` + dict == 现场 mod**,任何改动后必须复核
 4. **hanfang- 自制/分叉族** — 我们自己的东西,一律 `hanfang-` 前缀:
-   - `hanfang-settings` 配置页(2027-01-01):入口是侧栏页脚「设置」旁边的「汉坊」(按钮画在 `workspace-chrome-zh/main.js` 的页脚里,
-     只有这个 -zh mod 有页脚;点它 `run("mod.open", { name: "hanfang-settings" })`),窗口是 mod.json 里
+   - `hanfang-settings` 配置页(2027-01-01):入口是侧栏页脚「设置」旁边的「汉坊」(按钮画在 `hanfang-workspace-chrome/main.js` 的页脚里,
+     只有这个 mod 有页脚;点它 `run("mod.open", { name: "hanfang-settings" })`),窗口是 mod.json 里
      `overlay.kind = "dialog"` 的弹层,Esc / 点窗口外由 Herdr 负责。第一阶段的 20 项见 FEATURES.md 的「配置页」。
      设置的读写规则:
      - 所有设置放在共享状态的**一个键** `hanfang.settings`;纯逻辑在 `mods/hanfang-settings/prefs.js`(不 import herdr):
@@ -103,7 +103,7 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
    - 早期的四个 mod 已于 2027-01-01 从仓库删掉:`hanfang-files`(早期「浏览」面板)、原版 `better-tabs`、`better-changes`
      (早期「变更」面板)和 `files-zh`(Herdr 自带文件浏览器的汉化版)。**不要再把它们加回 OWN_MODS / COMMUNITY_MODS**,
      也不要恢复 `zh-mods-patch/dicts/better-changes.json`。`branch-pr` 不再探测 better-changes:点 PR 里改动的文件,始终在浏览器里
-     打开这个 PR 的文件列表。还被引用、所以留下来的一个:`new-menu-zh`(标签栏「新建标签页」按钮 `openOverlay({ mod: "new-menu-zh" })`
+     打开这个 PR 的文件列表。还被引用、所以留下来的一个:`hanfang-new-menu`(标签栏「新建标签页」按钮 `openOverlay({ mod: "hanfang-new-menu" })`
      打开它)。`better-icons` 的图标原来由 better-changes 读,现在没有代码读它,暂时还装着。
      配置目录里旧的 `main-zh` 布局不属于这个仓库,它引用的 `files-zh` 已经不在了;按 Herdr 的接口说明,引用的 mod 缺失时块显示为缺席、
      不能选到那个位置,等 mod 装回来才恢复。删 mod 之前要搜过整个仓库、`layouts/`、`keys.json`、`shared.json` 和其它 mod 的

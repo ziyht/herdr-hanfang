@@ -17,7 +17,7 @@
       "title": "跳转到空间或标签页…",
       "command": "mod.open",
       "args": {
-        "name": "picker-zh"
+        "name": "hanfang-picker"
       },
       "words": "switch jump find go to space tab 切换 跳转 查找 空间 标签页",
       "group": "应用"

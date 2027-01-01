@@ -9,7 +9,7 @@
       "title": "新建工作树",
       "command": "mod.open",
       "args": {
-        "name": "worktree-zh"
+        "name": "hanfang-worktree"
       },
       "words": "worktree git branch checkout 工作树 检出 分支",
       "group": "空间"

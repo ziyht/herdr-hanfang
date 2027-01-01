@@ -548,7 +548,7 @@ export default class Rail extends View {
 
   menu(tab, target) {
     openOverlay({
-      mod: "menu-zh",
+      mod: "hanfang-menu",
       kind: "popup",
       width: 200,
       height: 260,

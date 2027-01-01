@@ -11,15 +11,15 @@ export const DISABLED_DIR = "mods-disabled";
 // 谁用谁(左边用右边)。逐个读代码核对过(2027-01-01),行尾是依据。
 const DEPENDS = {
   "hanfang-sidebar": ["hanfang-tip"], // views/rail.js 打开悬停清单
-  "hanfang-tabs": ["hanfang-resume", "new-menu-zh"], // views/pane-icons.js 右键「恢复会话」;views/tab-bar.js 的「新建标签页」按钮
-  "menu-zh": ["hanfang-resume", "hanfang-move"], // main.js 的「恢复会话」「移动标签页」两项
-  "workspace-chrome-zh": ["hanfang-settings"], // 页脚的「汉坊」按钮
+  "hanfang-tabs": ["hanfang-resume", "hanfang-new-menu"], // views/pane-icons.js 右键「恢复会话」;views/tab-bar.js 的「新建标签页」按钮
+  "hanfang-menu": ["hanfang-resume", "hanfang-move"], // main.js 的「恢复会话」「移动标签页」两项
+  "hanfang-workspace-chrome": ["hanfang-settings"], // 页脚的「汉坊」按钮
   "file-explorer": ["file-editor", "git-diff"],
   "git-panel": ["file-editor", "git-diff"],
   "file-editor": ["git-diff"],
   "editor-links": ["file-editor"],
   "hanfang-links": ["herdr-nvim"], // 打不开时交回系统
-  "herdr-nvim-header": ["herdr-nvim", "pane-zh"], // 读 herdr-nvim 的状态;图标取自 mods/pane-zh
+  "herdr-nvim-header": ["herdr-nvim", "hanfang-pane"], // 读 herdr-nvim 的状态;图标取自 mods/hanfang-pane
 };
 
 // 面板在布局里的位置:外层的 container 决定显不显示,里面的 stack 决定显示哪一个。
@@ -46,12 +46,12 @@ export const MODS = [
     note: "隐藏时左边的整栏一起收起,品牌栏和按钮栏也跟着看不见;重新打开时整栏一起回来。",
   }),
   MOD("hanfang-tabs", "汉坊标签栏", "窗口上方:每个标签页一行,每个窗格一个图标,右边是「文件」「变更」等面板按钮。", { kind: "block", blocks: ["tabs"] }),
-  MOD("workspace-chrome-zh", "侧栏的品牌栏和按钮栏", "侧栏最上面的品牌栏,和最下面的「设置」「汉坊」「添加机器」按钮栏,两个一起显示或隐藏。", {
+  MOD("hanfang-workspace-chrome", "侧栏的品牌栏和按钮栏", "侧栏最上面的品牌栏,和最下面的「设置」「汉坊」「添加机器」按钮栏,两个一起显示或隐藏。", {
     kind: "block",
     blocks: ["brand", "sidebar-footer"],
     note: "隐藏后左下角的「汉坊」入口也一起隐藏;要再打开这个窗口,在命令面板里搜「汉坊设置」。",
   }),
-  MOD("workspace-status-zh", "窗口底栏", "窗口最下面的一行:当前空间、agent 数、缩放和提示文字。", { kind: "block", blocks: ["status"] }),
+  MOD("hanfang-workspace-status", "窗口底栏", "窗口最下面的一行:当前空间、agent 数、缩放和提示文字。", { kind: "block", blocks: ["status"] }),
   MOD("file-explorer", "文件面板", "焦点终端所在文件夹的文件树。点一个文件在旁边打开,右键新建、重命名或删除。", {
     kind: "block",
     panel: "files",
@@ -79,19 +79,19 @@ export const MODS = [
   MOD("file-editor", "文件编辑器", "在终端旁边查看和修改文件的面板。", { kind: "dep" }),
   MOD("git-diff", "差异查看器", "显示一个文件改动前后有哪些不同的面板;界面是英文。", { kind: "dep" }),
   MOD("herdr-nvim", "nvim 侧栏", "在标签页里打开一个真正的 nvim,和它旁边的文件树。", { kind: "dep" }),
-  MOD("pane-zh", "窗格标题栏", "窗格上方的一行:程序图标、名称、文件夹,以及拆分、缩放、关闭按钮。", {
+  MOD("hanfang-pane", "窗格标题栏", "窗格上方的一行:程序图标、名称、文件夹,以及拆分、缩放、关闭按钮。", {
     kind: "dep",
     note: "当前布局的窗格标题用的是「窗格标题栏(nvim 版)」,但那边的按钮图标取自这里,所以不能停用。",
   }),
-  MOD("menu-zh", "右键菜单", "在终端、标签页、空间上点右键弹出的菜单,中文。停用后换成 Herdr 自带的英文菜单。"),
-  MOD("toast-zh", "通知", "通知的样式,中文。停用后换成 Herdr 自带的通知。"),
+  MOD("hanfang-menu", "右键菜单", "在终端、标签页、空间上点右键弹出的菜单,中文。停用后换成 Herdr 自带的英文菜单。"),
+  MOD("hanfang-toast", "通知", "通知的样式,中文。停用后换成 Herdr 自带的通知。"),
   MOD("hanfang-links", "终端路径点击", "按住 ⌘(Ctrl)点终端里的文件路径,在这个标签页的 nvim 里打开它,并跳到行号。"),
   MOD("editor-links", "编辑器路径点击", "按住 ⌘(Ctrl)点终端里的文件路径,在编辑器里打开它,并跳到对应的行和列。"),
-  MOD("machine-add-zh", "添加机器", "侧栏「添加机器」打开的窗口:从 ssh 配置里选一台,加进汉坊。"),
-  MOD("picker-zh", "切换标签页", "按 ⌘P 打开的选择器:在标签页和空间之间切换。"),
-  MOD("worktree-zh", "工作树窗口", "新建、打开或删除 git 工作树的窗口。"),
+  MOD("hanfang-machine-add", "添加机器", "侧栏「添加机器」打开的窗口:从 ssh 配置里选一台,加进汉坊。"),
+  MOD("hanfang-picker", "切换标签页", "按 ⌘P 打开的选择器:在标签页和空间之间切换。"),
+  MOD("hanfang-worktree", "工作树窗口", "新建、打开或删除 git 工作树的窗口。"),
   MOD("herdr-nvim-header", "窗格标题栏(nvim 版)", "窗格标题栏,在 herdr-nvim 的窗格上多一个切换文件的按钮。停用后窗格标题换回「窗格标题栏」。"),
-  MOD("new-menu-zh", "新建菜单", "点标签栏「新建标签页」按钮(+)时弹出的菜单,中文。", { kind: "dep" }),
+  MOD("hanfang-new-menu", "新建菜单", "点标签栏「新建标签页」按钮(+)时弹出的菜单,中文。", { kind: "dep" }),
   MOD("better-icons", "文件图标包", "原来给社区版「变更面板」提供文件图标,那个面板已经删掉。当前布局用到的面板自带图标,不读它。", { unused: true }),
 ];
 
@@ -113,7 +113,7 @@ export const SOURCES = [
 const SOURCE_OF = Object.fromEntries(
   [
     ["own", ["hanfang-sidebar", "hanfang-tabs", "hanfang-tip", "hanfang-links", "hanfang-move", "hanfang-resume", "hanfang-settings"]],
-    ["zh", ["menu-zh", "toast-zh", "picker-zh", "machine-add-zh", "worktree-zh", "pane-zh", "workspace-chrome-zh", "workspace-status-zh", "new-menu-zh"]],
+    ["zh", ["hanfang-menu", "hanfang-toast", "hanfang-picker", "hanfang-machine-add", "hanfang-worktree", "hanfang-pane", "hanfang-workspace-chrome", "hanfang-workspace-status", "hanfang-new-menu"]],
     ["powertools", ["file-explorer", "file-editor", "editor-links", "git-panel", "git-diff"]],
     ["nvim", ["herdr-nvim", "herdr-nvim-header"]],
     ["munza", ["branch-pr", "branch-issue", "better-icons"]],

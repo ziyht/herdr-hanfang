@@ -7,9 +7,9 @@ import {
 } from "../mods.js";
 
 const NAMES = [
-  "workspace-chrome-zh", "hanfang-sidebar", "hanfang-tabs", "hanfang-resume", "toast-zh", "menu-zh", "hanfang-links",
-  "hanfang-settings", "hanfang-tip", "hanfang-move", "machine-add-zh", "picker-zh",
-  "worktree-zh", "pane-zh", "new-menu-zh", "workspace-status-zh", "herdr-nvim-header", "file-explorer", "git-panel",
+  "hanfang-workspace-chrome", "hanfang-sidebar", "hanfang-tabs", "hanfang-resume", "hanfang-toast", "hanfang-menu", "hanfang-links",
+  "hanfang-settings", "hanfang-tip", "hanfang-move", "hanfang-machine-add", "hanfang-picker",
+  "hanfang-worktree", "hanfang-pane", "hanfang-new-menu", "hanfang-workspace-status", "herdr-nvim-header", "file-explorer", "git-panel",
   "branch-pr", "branch-issue", "file-editor", "git-diff", "editor-links", "herdr-nvim", "better-icons",
 ];
 const of = (kind) => MODS.filter((m) => m.kind === kind).map((m) => m.name).sort();
@@ -31,13 +31,13 @@ test("每个 mod 都有中文名和一句中文说明,分类是三种之一", ()
 });
 
 test("分类:界面里的块 8 个,被依赖的 9 个,可以停用 9 个", () => {
-  assert.deepEqual(of("block"), ["branch-issue", "branch-pr", "file-explorer", "git-panel", "hanfang-sidebar", "hanfang-tabs", "workspace-chrome-zh", "workspace-status-zh"]);
+  assert.deepEqual(of("block"), ["branch-issue", "branch-pr", "file-explorer", "git-panel", "hanfang-sidebar", "hanfang-tabs", "hanfang-workspace-chrome", "hanfang-workspace-status"]);
   // 按代码核对后从任务说明的分类里改了四处:
-  // hanfang-move 被 menu-zh 的「移动标签页」菜单项打开;pane-zh 的图标被 herdr-nvim-header 读取;
-  // herdr-nvim-header 没有被别的 mod 按名字打开,布局里写明它不在时窗格标题换回 pane-zh;
-  // new-menu-zh 是标签栏「新建标签页」按钮打开的菜单。
-  assert.deepEqual(of("dep"), ["file-editor", "git-diff", "hanfang-move", "hanfang-resume", "hanfang-settings", "hanfang-tip", "herdr-nvim", "new-menu-zh", "pane-zh"]);
-  assert.deepEqual(of("toggle"), ["better-icons", "editor-links", "hanfang-links", "herdr-nvim-header", "machine-add-zh", "menu-zh", "picker-zh", "toast-zh", "worktree-zh"]);
+  // hanfang-move 被 hanfang-menu 的「移动标签页」菜单项打开;hanfang-pane 的图标被 herdr-nvim-header 读取;
+  // herdr-nvim-header 没有被别的 mod 按名字打开,布局里写明它不在时窗格标题换回 hanfang-pane;
+  // hanfang-new-menu 是标签栏「新建标签页」按钮打开的菜单。
+  assert.deepEqual(of("dep"), ["file-editor", "git-diff", "hanfang-move", "hanfang-new-menu", "hanfang-pane", "hanfang-resume", "hanfang-settings", "hanfang-tip", "herdr-nvim"]);
+  assert.deepEqual(of("toggle"), ["better-icons", "editor-links", "hanfang-links", "hanfang-machine-add", "hanfang-menu", "hanfang-picker", "hanfang-toast", "hanfang-worktree", "herdr-nvim-header"]);
   assert.deepEqual(MODS.filter((m) => m.unused).map((m) => m.name).sort(), ["better-icons"]);
 });
 
@@ -49,12 +49,12 @@ test("依赖表:用到的都在名单里,不依赖自己", () => {
   assert.deepEqual(usedBy("herdr-nvim"), ["hanfang-links", "herdr-nvim-header"]);
   assert.deepEqual(usedBy("file-editor"), ["file-explorer", "git-panel", "editor-links"]);
   assert.deepEqual(usedBy("git-diff"), ["file-explorer", "git-panel", "file-editor"]);
-  assert.deepEqual(usedBy("hanfang-resume"), ["hanfang-tabs", "menu-zh"]);
-  assert.deepEqual(usedBy("hanfang-move"), ["menu-zh"]);
+  assert.deepEqual(usedBy("hanfang-resume"), ["hanfang-tabs", "hanfang-menu"]);
+  assert.deepEqual(usedBy("hanfang-move"), ["hanfang-menu"]);
   assert.deepEqual(usedBy("better-icons"), []);
-  assert.deepEqual(usedBy("pane-zh"), ["herdr-nvim-header"]);
-  assert.deepEqual(usedBy("new-menu-zh"), ["hanfang-tabs"]);
-  assert.deepEqual(usedBy("menu-zh"), []);
+  assert.deepEqual(usedBy("hanfang-pane"), ["herdr-nvim-header"]);
+  assert.deepEqual(usedBy("hanfang-new-menu"), ["hanfang-tabs"]);
+  assert.deepEqual(usedBy("hanfang-menu"), []);
 });
 
 test("来源:每个 mod 恰好属于一个来源,同类里按来源的先后分组,组里保持名单的先后", () => {
@@ -116,17 +116,17 @@ test("名单里的块都在 hanfang 布局里", () => {
 // —— 目录在哪、路径 ——
 const HOME = "/Users/x/.config/herdr-app";
 test("路径:在 mods/ 和 mods-disabled/ 下,末尾的斜杠去掉", () => {
-  assert.deepEqual(paths(HOME, "menu-zh"), { on: `${HOME}/mods/menu-zh`, off: `${HOME}/mods-disabled/menu-zh` });
-  assert.equal(paths(HOME + "/", "menu-zh").on, `${HOME}/mods/menu-zh`);
+  assert.deepEqual(paths(HOME, "hanfang-menu"), { on: `${HOME}/mods/hanfang-menu`, off: `${HOME}/mods-disabled/hanfang-menu` });
+  assert.equal(paths(HOME + "/", "hanfang-menu").on, `${HOME}/mods/hanfang-menu`);
 });
 
 test("名单外的名字一律拒绝", () => {
-  for (const bad of ["deck", "agents", "menu", "workspace-chrome", "better-files", "", "../x", "menu-zh/", "hanfang-settings/x", "MENU-ZH", "mods-disabled"]) {
+  for (const bad of ["deck", "agents", "menu", "workspace-chrome", "better-files", "", "../x", "hanfang-menu/", "hanfang-settings/x", "MENU-ZH", "mods-disabled"]) {
     assert.equal(isKnown(bad), false, bad);
     assert.throws(() => paths(HOME, bad), /不在汉坊 mod 的名单里/, bad);
   }
   assert.equal(mod("deck"), null);
-  assert.equal(mod("menu-zh").kind, "toggle");
+  assert.equal(mod("hanfang-menu").kind, "toggle");
 });
 
 test("状态判定:看两边在不在", () => {
@@ -169,76 +169,76 @@ const both = (name, on, off) => ({ [`${ON}${name}`]: on, [`${OFF}${name}`]: off 
 const OK = (name, state, moved) => ({ name, state, moved, error: null });
 
 test("停用:把 mods/ 下的挪到 mods-disabled/,先建好目标目录", async () => {
-  const f = fake(both("new-menu-zh", true, false));
-  const r = await setEnabled("new-menu-zh", false, f.io);
-  assert.deepEqual(r, OK("new-menu-zh", "disabled", true));
-  assert.equal(f.have.get(`${OFF}new-menu-zh`), true);
-  assert.equal(f.have.get(`${ON}new-menu-zh`), false);
+  const f = fake(both("hanfang-new-menu", true, false));
+  const r = await setEnabled("hanfang-new-menu", false, f.io);
+  assert.deepEqual(r, OK("hanfang-new-menu", "disabled", true));
+  assert.equal(f.have.get(`${OFF}hanfang-new-menu`), true);
+  assert.equal(f.have.get(`${ON}hanfang-new-menu`), false);
   assert.deepEqual(f.calls.map((c) => c[0]), ["names", "names", "mkdir", "move", "names", "names"]);
   assert.equal(f.calls[2][1], OFF.slice(0, -1));
 });
 
 test("启用:挪回 mods/", async () => {
-  const f = fake(both("new-menu-zh", false, true));
-  assert.deepEqual(await setEnabled("new-menu-zh", true, f.io), OK("new-menu-zh", "enabled", true));
-  assert.equal(f.have.get(`${ON}new-menu-zh`), true);
-  assert.equal(f.have.get(`${OFF}new-menu-zh`), false);
+  const f = fake(both("hanfang-new-menu", false, true));
+  assert.deepEqual(await setEnabled("hanfang-new-menu", true, f.io), OK("hanfang-new-menu", "enabled", true));
+  assert.equal(f.have.get(`${ON}hanfang-new-menu`), true);
+  assert.equal(f.have.get(`${OFF}hanfang-new-menu`), false);
 });
 
 test("已经是要的状态时不挪", async () => {
-  const a = fake(both("menu-zh", true, false));
-  assert.deepEqual(await setEnabled("menu-zh", true, a.io), OK("menu-zh", "enabled", false));
-  const b = fake(both("menu-zh", false, true));
-  assert.deepEqual(await setEnabled("menu-zh", false, b.io), OK("menu-zh", "disabled", false));
+  const a = fake(both("hanfang-menu", true, false));
+  assert.deepEqual(await setEnabled("hanfang-menu", true, a.io), OK("hanfang-menu", "enabled", false));
+  const b = fake(both("hanfang-menu", false, true));
+  assert.deepEqual(await setEnabled("hanfang-menu", false, b.io), OK("hanfang-menu", "disabled", false));
   assert.equal(b.calls.some((c) => c[0] === "move"), false);
 });
 
 test("两边都有、或者两边都没有:不动,报出来", async () => {
-  const dup = fake(both("menu-zh", true, true));
-  const a = await setEnabled("menu-zh", false, dup.io);
+  const dup = fake(both("hanfang-menu", true, true));
+  const a = await setEnabled("hanfang-menu", false, dup.io);
   assert.equal(a.state, "both");
   assert.match(a.error, /都有/);
   assert.equal(dup.calls.some((c) => c[0] === "move"), false);
-  assert.equal(dup.have.get(`${ON}menu-zh`), true);
-  const none = fake(both("menu-zh", false, false));
-  const b = await setEnabled("menu-zh", true, none.io);
+  assert.equal(dup.have.get(`${ON}hanfang-menu`), true);
+  const none = fake(both("hanfang-menu", false, false));
+  const b = await setEnabled("hanfang-menu", true, none.io);
   assert.equal(b.state, "missing");
   assert.match(b.error, /找不到/);
 });
 
 test("挪动报错:什么都没变", async () => {
-  const f = fake(both("menu-zh", true, false));
+  const f = fake(both("hanfang-menu", true, false));
   f.io.failMove = 1;
-  const r = await setEnabled("menu-zh", false, f.io);
+  const r = await setEnabled("hanfang-menu", false, f.io);
   assert.equal(r.moved, false);
   assert.match(r.error, /没能挪动/);
-  assert.equal(f.have.get(`${ON}menu-zh`), true);
-  assert.equal(f.have.get(`${OFF}menu-zh`), false);
+  assert.equal(f.have.get(`${ON}hanfang-menu`), true);
+  assert.equal(f.have.get(`${OFF}hanfang-menu`), false);
 });
 
 test("挪动报了成功却没动:说明还在原处", async () => {
-  const f = fake(both("menu-zh", true, false));
+  const f = fake(both("hanfang-menu", true, false));
   f.io.noopMove = 1;
-  const r = await setEnabled("menu-zh", false, f.io);
+  const r = await setEnabled("hanfang-menu", false, f.io);
   assert.equal(r.state, "enabled");
   assert.match(r.error, /还在原来的位置/);
   assert.equal(f.calls.filter((c) => c[0] === "move").length, 1);
 });
 
 test("挪动后两边都有(复制而不是挪):不算成功,原处的不动,报出来", async () => {
-  const f = fake(both("menu-zh", true, false));
+  const f = fake(both("hanfang-menu", true, false));
   f.io.dupMove = 1;
-  const r = await setEnabled("menu-zh", false, f.io);
+  const r = await setEnabled("hanfang-menu", false, f.io);
   assert.equal(r.state, "both");
   assert.equal(r.moved, false);
   assert.match(r.error, /没能退回/);
-  assert.equal(f.have.get(`${ON}menu-zh`), true);
+  assert.equal(f.have.get(`${ON}hanfang-menu`), true);
 });
 
 test("启用时目标没到位、原来的也没了:报出来,不留下「挪动成功」的假象", async () => {
-  const f = fake(both("menu-zh", false, true));
+  const f = fake(both("hanfang-menu", false, true));
   f.io.loseMove = 1;
-  const r = await setEnabled("menu-zh", true, f.io);
+  const r = await setEnabled("hanfang-menu", true, f.io);
   assert.equal(r.state, "missing");
   assert.equal(r.moved, false);
   assert.match(r.error, /没能退回/);
@@ -246,7 +246,7 @@ test("启用时目标没到位、原来的也没了:报出来,不留下「挪动
 
 test("读目录时出错:原样抛出,不当作「不存在」", async () => {
   const io = { appHome: HOME, names: async () => { throw new Error("EACCES"); }, mkdir: async () => {}, move: async () => {} };
-  await assert.rejects(setEnabled("menu-zh", false, io), /EACCES/);
+  await assert.rejects(setEnabled("hanfang-menu", false, io), /EACCES/);
 });
 
 test("名单外的名字不能挪", async () => {
@@ -300,17 +300,17 @@ test("hanfang 布局里有两处 id 都叫 sidebar:外层的栏和里面的块�
   assert.equal(blockShown(layout, "sidebar"), false);
 });
 
-test("workspace-chrome-zh 的两个块一起算,藏了一个就是隐藏", () => {
-  assert.deepEqual(shown("workspace-status-zh"), { known: true, shown: true });
-  assert.deepEqual(shown("workspace-chrome-zh"), { known: true, shown: true });
+test("hanfang-workspace-chrome 的两个块一起算,藏了一个就是隐藏", () => {
+  assert.deepEqual(shown("hanfang-workspace-status"), { known: true, shown: true });
+  assert.deepEqual(shown("hanfang-workspace-chrome"), { known: true, shown: true });
   find(LAYOUT, "brand").hidden = true;
-  assert.deepEqual(shown("workspace-chrome-zh"), { known: true, shown: false });
+  assert.deepEqual(shown("hanfang-workspace-chrome"), { known: true, shown: false });
   delete find(LAYOUT, "brand").hidden;
 });
 
 test("当前布局里没有这个块时,known 为假,不给开关", () => {
   assert.deepEqual(shownBlocks(byName("hanfang-tabs"), LAYOUT), { known: false, shown: false });
-  assert.deepEqual(shownBlocks(byName("menu-zh"), { id: "root" }), { known: true, shown: true }); // 没有块的 mod 不受影响
+  assert.deepEqual(shownBlocks(byName("hanfang-menu"), { id: "root" }), { known: true, shown: true }); // 没有块的 mod 不受影响
   assert.deepEqual(shownBlocks(byName("hanfang-tabs"), null), { known: false, shown: false });
 });
 
@@ -337,35 +337,35 @@ const listIo = (mods, disabled) => {
 };
 
 test("movedSince:只算窗口开着时从一边挪到另一边的;挪回去的不算,两边都有或都没有的不算", () => {
-  const s = (menu, picker, worktree, move) => ({ ...Object.fromEntries(MODS.map((m) => [m.name, "enabled"])), "menu-zh": menu, "picker-zh": picker, "worktree-zh": worktree, "hanfang-move": move });
-  assert.deepEqual(movedSince(s("enabled", "enabled", "enabled", "enabled"), s("disabled", "enabled", "enabled", "enabled")), ["menu-zh"]);
-  assert.deepEqual(movedSince(s("enabled", "enabled", "enabled", "both"), s("disabled", "enabled", "enabled", "missing")), ["menu-zh"]);
+  const s = (menu, picker, worktree, move) => ({ ...Object.fromEntries(MODS.map((m) => [m.name, "enabled"])), "hanfang-menu": menu, "hanfang-picker": picker, "hanfang-worktree": worktree, "hanfang-move": move });
+  assert.deepEqual(movedSince(s("enabled", "enabled", "enabled", "enabled"), s("disabled", "enabled", "enabled", "enabled")), ["hanfang-menu"]);
+  assert.deepEqual(movedSince(s("enabled", "enabled", "enabled", "both"), s("disabled", "enabled", "enabled", "missing")), ["hanfang-menu"]);
   assert.deepEqual(movedSince(s("enabled", "enabled", "enabled", "enabled"), s("enabled", "enabled", "enabled", "enabled")), []);
-  assert.deepEqual(movedSince(s("disabled", "enabled", "enabled", "enabled"), s("enabled", "enabled", "enabled", "enabled")), ["menu-zh"]);
+  assert.deepEqual(movedSince(s("disabled", "enabled", "enabled", "enabled"), s("enabled", "enabled", "enabled", "enabled")), ["hanfang-menu"]);
   assert.deepEqual(movedSince(null, { x: 1 }), []);
 });
 
 test("readState:各列一次 mods/ 和 mods-disabled/ 就知道每个 mod 在哪;不是名单里的名字不看", async () => {
 
-  const { io, seen } = listIo(["menu-zh", "new-menu-zh", "deck", "herdr-nvim"], ["picker-zh", "agents"]);
+  const { io, seen } = listIo(["hanfang-menu", "hanfang-new-menu", "deck", "herdr-nvim"], ["hanfang-picker", "agents"]);
   const s = await readState(io);
   assert.equal(Object.keys(s).length, MODS.length);
   assert.deepEqual([...new Set(Object.values(s))].sort(), ["disabled", "enabled", "missing"]);
-  assert.equal(s["picker-zh"], "disabled");
-  assert.equal(s["menu-zh"], "enabled");
+  assert.equal(s["hanfang-picker"], "disabled");
+  assert.equal(s["hanfang-menu"], "enabled");
   assert.equal(s["herdr-nvim"], "enabled");
-  assert.equal(s["toast-zh"], "missing");
+  assert.equal(s["hanfang-toast"], "missing");
   assert.equal(s.deck, undefined);
   assert.equal(s.agents, undefined);
   assert.deepEqual(seen.slice().sort(), [HOME + "/mods", HOME + "/mods-disabled"]);
   // 两边都有
-  const bothS = await readState(listIo(["menu-zh"], ["menu-zh"]).io);
-  assert.equal(bothS["menu-zh"], "both");
+  const bothS = await readState(listIo(["hanfang-menu"], ["hanfang-menu"]).io);
+  assert.equal(bothS["hanfang-menu"], "both");
 });
 
 test("readState:mods-disabled/ 还没建时当它是空的;列目录出错时照常抛出", async () => {
-  const s = await readState(listIo(["menu-zh"], undefined).io);
-  assert.equal(s["menu-zh"], "enabled");
-  assert.equal(s["worktree-zh"], "missing");
+  const s = await readState(listIo(["hanfang-menu"], undefined).io);
+  assert.equal(s["hanfang-menu"], "enabled");
+  assert.equal(s["hanfang-worktree"], "missing");
   await assert.rejects(readState({ appHome: HOME, names: async (d) => (d.endsWith("mods") ? [] : Promise.reject(new Error("EACCES"))) }), /EACCES/);
 });

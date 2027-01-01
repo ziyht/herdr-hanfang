@@ -4,7 +4,7 @@
 #   git clone https://github.com/ziyht/herdr-hanfang.git ~/.config/herdr-app/hanfang
 # Herdr 只读它自己的 mods/、layouts/ 等固定位置,不会把这个子文件夹当成模块或布局,
 # 里面的文件变了它也没有反应(实测)。放别处也能装,但符号链接记的是绝对路径,装好后仓库不能再挪。
-# 自有件(布局/hanfang-*/-zh mod/programs/my-icons/主题)符号链接进 ~/.config/herdr-app,
+# 自有件(布局/hanfang-* mod/programs/my-icons/主题)符号链接进 ~/.config/herdr-app,
 #   现场热编辑=改仓库文件,git status 即时可见,消灭"两边同步"问题。
 # 社区件(better-*/branch-*/herdr-nvim*)拷贝 + zh-mods-patch 字典汉化(就地改,不能链)。
 #   zh-mods-patch 工具本身和图标包 better-icons 也在仓库里,新机器上不用另外取。
@@ -14,7 +14,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 APP="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
 
-OWN_MODS=(hanfang-sidebar hanfang-tip hanfang-settings hanfang-links machine-add-zh menu-zh new-menu-zh pane-zh picker-zh toast-zh workspace-chrome-zh workspace-status-zh worktree-zh hanfang-move hanfang-tabs hanfang-resume)
+OWN_MODS=(hanfang-sidebar hanfang-tip hanfang-settings hanfang-links hanfang-machine-add hanfang-menu hanfang-new-menu hanfang-pane hanfang-picker hanfang-toast hanfang-workspace-chrome hanfang-workspace-status hanfang-worktree hanfang-move hanfang-tabs hanfang-resume)
 # better-icons 原来是「变更」面板(better-changes)读的文件图标包。better-changes 已于 2027-01-01 删掉,现在没有代码读它,先留在这里。
 # file-explorer(file-editor、editor-links 是它打开文件用的编辑器和终端路径点击)复制自 stefanoginella/herdr-powertools,
 # 文案已直接改成中文(同 hanfang-tabs 的做法),不走字典汉化。
@@ -71,10 +71,10 @@ p = sys.argv[1]
 raw = open(p, encoding="utf-8").read()
 d = json.loads(raw)
 g = d.setdefault("global", {})
-want = "mod.open:picker-zh"
+want = "mod.open:hanfang-picker"
 cur = g.get("cmd-p")
 if cur == want:
-    print("  cmd-p 已指向 picker-zh ✅")
+    print("  cmd-p 已指向 hanfang-picker ✅")
 elif cur in (None, "", "mod.open:picker"):
     g["cmd-p"] = want
     indent = 1 if raw.lstrip().startswith('{\n "') else 2

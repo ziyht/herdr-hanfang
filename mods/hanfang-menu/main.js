@@ -89,7 +89,7 @@ function items(p, git) {
 function menuIcon(command, args) {
   const name = command === "tags" ? "tag" : command === "move-tab" ? "layers" : command.endsWith(".close") ? "x" : command.endsWith(".rename") ? "square-pen" : command.endsWith(".new") ? "plus" : command === "worktree" ? "git-branch" : command === "app.help" ? "terminal" : command === "app.theme" ? "settings" : command === "pane.split" ? (args?.direction === "down" ? "panel-bottom" : "panel-right") : command === "pane.zoom" ? "square" : "terminal";
   if (command === "tags") return "mods/hanfang-sidebar/icons/tag.svg";
-  return `mods/workspace-chrome-zh/${name}.svg`;
+  return `mods/hanfang-workspace-chrome/${name}.svg`;
 }
 
 function formatShortcut(keys, mac) {
@@ -167,7 +167,7 @@ export default class Menu extends View {
     const it = items(props(), this.git)[i];
     if (!it) return;
     closeOverlay(props()?.overlay);
-    if (it[1] === "worktree") openOverlay({ mod: "worktree-zh", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
+    if (it[1] === "worktree") openOverlay({ mod: "hanfang-worktree", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
     else if (it[1] === "move-tab") openOverlay({ mod: "hanfang-move", kind: "popup", width: 300, height: 280, props: it[2] });
     else if (it[1] === "resume") openOverlay({ mod: "hanfang-resume", kind: "popup", width: 520, height: 400, props: it[2] });
     else if (it[1] === "tags") {

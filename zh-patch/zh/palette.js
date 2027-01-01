@@ -49,7 +49,7 @@ const groupInk = (t, name) => mix(groupColor(t, name), t.foreground, 0.25); // �
 // The palette's names for commands: [command, args, group, title, keywords].
 const NAMED = [
   ["tab.new", {}, "标签页", "新建标签页", "tab agent new task agent 任务"],
-  ["mod.open", { name: "picker-zh" }, "标签页", "跳转到空间或标签页…", "switch jump find 切换 跳转 查找"],
+  ["mod.open", { name: "hanfang-picker" }, "标签页", "跳转到空间或标签页…", "switch jump find 切换 跳转 查找"],
   ["tab.rename", {}, "标签页", "重命名标签页", "tab"],
   ["tab.close", {}, "标签页", "关闭标签页", "tab kill 关闭"],
   ["tab.next", {}, "标签页", "下一个标签页", "tab"],

@@ -14,7 +14,7 @@
       "title": "添加机器",
       "command": "mod.open",
       "args": {
-        "name": "machine-add-zh"
+        "name": "hanfang-machine-add"
       },
       "words": "machine ssh host add 机器 添加 主机",
       "group": "应用"

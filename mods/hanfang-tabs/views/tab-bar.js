@@ -62,7 +62,7 @@ export const tabBarMethods = {
         cx.stop_propagation();
         this.cancelDrags(cx);
         openOverlay({
-          mod: "menu-zh",
+          mod: "hanfang-menu",
           kind: "popup",
           width: 200,
           props: { tab: "tab", target: { id: tab.id, space: space.id } },
@@ -206,7 +206,7 @@ export const tabBarMethods = {
   newTabButton(tabs) {
     const asLast = (event) => ({ ...event, local_position: { x: Infinity } });
     return this.simple("tab-new", Icon("plus", 14), "新建标签页", () =>
-      openOverlay({ mod: "new-menu-zh", kind: "popup", width: 250, height: 512 }),
+      openOverlay({ mod: "hanfang-new-menu", kind: "popup", width: 250, height: 512 }),
     )
       .on_mouse_move((event, cx) => {
         if (tabs.length) this.hoverTab(tabs.at(-1), asLast(event), cx);

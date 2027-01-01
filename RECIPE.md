@@ -9,7 +9,7 @@
 | 层 | 内容 | 来源 | 怎么装 |
 |---|---|---|---|
 | 布局 | `layouts/hanfang.json`:窗口的结构,决定每个位置放哪个 mod | 从 Herdr 自带的 main 布局改编 | 符号链接 |
-| 界面汉化 | `mods/*-zh`:菜单、通知、状态栏、指令面板、新建工作树等界面的中文版 | 按 Herdr 0.1.21 自带的 mod 翻译 | 符号链接 |
+| 界面汉化 | `mods/hanfang-*`(Herdr 自带 mod 的翻译版):菜单、通知、状态栏、指令面板、新建工作树等界面的中文版 | 按 Herdr 0.1.21 自带的 mod 翻译 | 符号链接 |
 | 汉坊自制 | `hanfang-sidebar`、`hanfang-tabs`、`hanfang-tip`、`hanfang-links`、`hanfang-move`、`hanfang-resume` | 自己写,或从社区 mod 改编 | 符号链接 |
 | 文件、编辑器、变更 | `file-explorer`、`file-editor`、`editor-links`、`git-panel`、`git-diff` | 复制自 [herdr-powertools](https://github.com/stefanoginella/herdr-powertools) | 拷贝;前三个的界面文字在源码里直接写成了中文 |
 | 其它社区 mod | `branch-pr`、`branch-issue`、`better-icons`、`herdr-nvim`、`herdr-nvim-header` | [munza/herdr-mods](https://github.com/munza/herdr-mods)、[ChmaraX/herdr-nvim](https://github.com/ChmaraX/herdr-nvim) | 拷贝,再用字典把界面文字换成中文 |
@@ -27,19 +27,19 @@
 
 `layouts/hanfang.json` 是一棵树,从上到下:
 
-- **左侧边栏**:顶部的「设置」「添加机器」一行、`hanfang-sidebar` 的空间轨道和 agent 列表、底部一行,界面的中文由 `workspace-chrome-zh` 提供。
+- **左侧边栏**:顶部的「设置」「添加机器」一行、`hanfang-sidebar` 的空间轨道和 agent 列表、底部一行,界面的中文由 `hanfang-workspace-chrome` 提供。
 - **标签栏**:`hanfang-tabs`。
-- **终端区**:每个窗格的标题栏用 `herdr-nvim-header`,文字由 `pane-zh` 提供。
+- **终端区**:每个窗格的标题栏用 `herdr-nvim-header`,文字由 `hanfang-pane` 提供。
 - **顶栏面板按钮**:「文件」(`file-explorer`)、「变更」(`git-panel`)、「PR」(`branch-pr`)、「议题」(`branch-issue`)。
-- **状态栏**:`workspace-status-zh`。
-- **右键菜单和通知**:终端的右键菜单用 `menu-zh`,通知用 `toast-zh`。
+- **状态栏**:`hanfang-workspace-status`。
+- **右键菜单和通知**:终端的右键菜单用 `hanfang-menu`,通知用 `hanfang-toast`。
 - **常驻部分**:`hanfang-resume` 有一个高度为 0 的常驻副本,负责在终端重建后恢复会话;`link_handlers` 决定 ⌘ 点击终端里的路径交给谁,`editor-links` 在 `hanfang-links` 前面。
 
 ## 升级移植
 
 汉坊的汉化部分不会随 Herdr 自动更新。Herdr 升级后要做下面几件事,动手之前先看 `herdr-app --version`,确认汉坊的译文和它对得上。
 
-1. **`-zh` 系列 mod**:把每个 `mods/<name>-zh` 和 Herdr 新版的 `mods/<name>` 逐对比较,把功能上的差异移植到中文版里,保留中文文案。`mod.json` 里的 `cloned_from.version` 记录当前对照的版本。
+1. **`hanfang-*` 翻译系列 mod**:把每个 `mods/hanfang-<name>` 和 Herdr 新版的 `mods/<name>` 逐对比较,把功能上的差异移植到中文版里,保留中文文案。`mod.json` 里的 `cloned_from.version` 记录当前对照的版本。
 2. **`zh-patch`**:先 `apply.sh --restore` 还原成英文,升级 Herdr,把 `orig/` 对齐到新版的文件,再把译文移植过去,最后运行 `apply.sh`。
 3. **社区的 mod**:仓库里是原版,现场是打过字典补丁的版本,所以不要直接改现场的文件,要改仓库里的原版。换成上游的新版本时:
    - 把新版本放进仓库的 `mods/`。`file-explorer`、`file-editor` 的界面文字在源码里是中文,更新时要把新版本的英文文案按整条字串换成中文,不要用正则去碰脚本和按键名里的英文。

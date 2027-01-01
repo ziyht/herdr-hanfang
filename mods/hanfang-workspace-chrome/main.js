@@ -72,12 +72,12 @@ export default class WorkspaceChrome extends View {
         .when(text, (el) => el.px(PAD).gap(IN))
         .when(!text, (el) => el.relative().w(ICON_ONLY).px(0).justify_center().tooltip(label))
         .text_color(dim ? t.dim : t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)).cursor_pointer()
-        .on_click(action).child(svg(`mods/workspace-chrome-zh/${icon}.svg`).size(14).flex_none())
+        .on_click(action).child(svg(`mods/hanfang-workspace-chrome/${icon}.svg`).size(14).flex_none())
         .when(text, (el) => el.child(div().min_w(0).truncate().child(label)));
       const settingsBtn = row("settings", "settings", "设置", false, () => run("app.settings"), words[0])
         .when(hasDot, (el) => el.child(words[0] ? dot : dot.absolute().top(5).right(6)));
       const hanfang = row("hanfang", "sliders", "汉坊", false, () => run("mod.open", { name: "hanfang-settings" }), words[1]);
-      const machine = row("machine", "plus", "添加机器", true, () => run("mod.open", { name: "machine-add-zh" }), words[2]);
+      const machine = row("machine", "plus", "添加机器", true, () => run("mod.open", { name: "hanfang-machine-add" }), words[2]);
       return (stacked ? v_flex().size_full() : h_flex().w_full().flex_none().gap(GAP))
         .items_center().bg(t.chrome).border_t(1).border_color(t.border).px(stacked ? 0 : 8).pt(4).pb(8).text_size(13)
         .child(settingsBtn).child(hanfang).child(machine);
@@ -85,8 +85,8 @@ export default class WorkspaceChrome extends View {
     return h_flex().size_full().bg(t.chrome).pl(collapsed ? 6 : 14).pr(10).gap(4).items_center().text_size(13.5)
       .when(window()?.platform === "macos" && !window()?.fullscreen && !collapsed, el => el.pl(76))
       .when(!collapsed, el => el.child(h_flex().flex_1().gap(8).items_center().child(image("frame/welcome/herdr.png").size(20).rounded(5)).child(div().font_semibold().text_color(t.foreground).child("Herdr"))))
-      .when(!collapsed, el => el.child(this.button("search", svg("mods/workspace-chrome-zh/search.svg").size(15), () => run("mod.open", { name: "picker-zh" }))))
+      .when(!collapsed, el => el.child(this.button("search", svg("mods/hanfang-workspace-chrome/search.svg").size(15), () => run("mod.open", { name: "hanfang-picker" }))))
       // On the macOS rail the traffic lights fill the row; the agents list's » unfolds it.
-      .when(!(collapsed && window()?.platform === "macos"), el => el.child(this.button("sidebar-toggle", svg("mods/workspace-chrome-zh/sidebar.svg").size(15), toggleSidebar)));
+      .when(!(collapsed && window()?.platform === "macos"), el => el.child(this.button("sidebar-toggle", svg("mods/hanfang-workspace-chrome/sidebar.svg").size(15), toggleSidebar)));
   }
 }
