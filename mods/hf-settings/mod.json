@@ -1,0 +1,20 @@
+{
+  "place": "none",
+  "title": "汉坊·配置页",
+  "overlay": {
+    "kind": "dialog",
+    "width": 660,
+    "height": 560
+  },
+  "palette": [
+    {
+      "title": "汉坊设置…",
+      "command": "mod.open",
+      "args": {
+        "name": "hf-settings"
+      },
+      "words": "hanfang settings preferences 汉坊 设置 配置 开关",
+      "group": "汉坊"
+    }
+  ]
+}

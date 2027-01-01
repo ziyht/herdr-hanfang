@@ -1,6 +1,6 @@
 # resume-hooks — 让 agent 报出自己的会话 id
 
-`hanfang-resume` 在终端被重建(core 重启丢了 holder、holder 崩溃、机器重启)之后,要把
+`hf-resume` 在终端被重建(core 重启丢了 holder、holder 崩溃、机器重启)之后,要把
 `<agent> resume <会话 id>` 敲回新的 shell。它得先知道**这个终端上次的会话 id**,所以每个
 agent 用自己的 hook 把 id 打到终端标签上:
 

@@ -10,12 +10,12 @@ Herdr 桌面版的中文工作台发布包:布局 `hanfang.json` + mod 全家桶
 layouts/ 等固定位置,不会把它当成模块或布局,里面的文件变了也没反应——实测过 CPU 无变化)。
 本机 2026-12-10 已从 `~/projects/ziyht/herdr-hanfang` 搬到这里;仓库再搬家后重跑 install.sh 即可(它会重建断掉的链接)。
 **符号链接架构(2026-11-24 起):仓库即现场**——
-自有件(布局、hanfang-* mod、programs.json、my-icons、主题)由 install.sh 符号
+自有件(布局、hf-* mod、programs.json、my-icons、主题)由 install.sh 符号
 链接进现场,改现场=改仓库,git status 即时可见,无回写问题;例外件(社区 mod、
 zh-patch/zh-mods-patch 工具目录、keys.json、hermes-bridge)仍为拷贝/合并(zh-mods-patch 的引擎和字典
 由 install.sh 每次从仓库同步到现场,只有 pristine/ 快照是现场自己的),
 **只有这些才有"两边同步"**,改完现场记得拷回仓库。keys.json 由 install.sh 第 3 步
-只合并一条 `cmd-p → mod.open:hanfang-picker`(Herdr 默认值或缺失时才写,自定义绑定不覆盖)。
+只合并一条 `cmd-p → mod.open:hf-picker`(Herdr 默认值或缺失时才写,自定义绑定不覆盖)。
 install.sh 第 5 步只读检查 zh-patch(装过才检查):记录的译文版本 ≠ Herdr 版本、或本机的界面文件
 和仓库 `zh-patch/zh/` 不一致时提醒并给出更新命令,**不代为应用或还原**(那要改应用自带的文件,由用户决定);
 2026-12-29 加,起因是 0.1.21 的译文移植好后一直没装到本机。目标文件清单从 `zh-patch/apply.sh` 的
@@ -24,23 +24,23 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
 ## 四层架构(改动前先定位你要动的层)
 
 1. **布局层** `layouts/hanfang.json` — 窗口结构,树形 JSON,热重载
-2. **`hanfang-*` 翻译族** — shipped mod 的中克隆(hanfang-menu 等),按 0.1.21 源码逐行对齐
+2. **`hf-*` 翻译族** — shipped mod 的中克隆(hf-menu 等),按 0.1.21 源码逐行对齐
 3. **zh-mods-patch 字典** — 社区 mod 英文底版 + dicts/*.json 就地替换;
    **不变量:`pristine/<mod>` + dict == 现场 mod**,任何改动后必须复核
 4. **hanfang- 自制/分叉族** — 我们自己的东西,一律 `hanfang-` 前缀:
-   - `hanfang-settings` 配置页(2027-01-01):入口是侧栏页脚「设置」旁边的「汉坊」(按钮画在 `hanfang-workspace-chrome/main.js` 的页脚里,
-     只有这个 mod 有页脚;点它 `run("mod.open", { name: "hanfang-settings" })`),窗口是 mod.json 里
+   - `hf-settings` 配置页(2027-01-01):入口是侧栏页脚「设置」旁边的「汉坊」(按钮画在 `hf-workspace-chrome/main.js` 的页脚里,
+     只有这个 mod 有页脚;点它 `run("mod.open", { name: "hf-settings" })`),窗口是 mod.json 里
      `overlay.kind = "dialog"` 的弹层,Esc / 点窗口外由 Herdr 负责。第一阶段的 20 项见 FEATURES.md 的「配置页」。
      设置的读写规则:
-     - 所有设置放在共享状态的**一个键** `hanfang.settings`;纯逻辑在 `mods/hanfang-settings/prefs.js`(不 import herdr):
+     - 所有设置放在共享状态的**一个键** `hanfang.settings`;纯逻辑在 `mods/hf-settings/prefs.js`(不 import herdr):
        `loadPrefs` 读并用默认值补缺,`effective(obj)` 算出联动后的结果,`savePrefs(io, patch)` 合并保存,`restoreDefaults`
        全部恢复,`ITEMS` 是配置页的条目表,**加开关先在这里加一项,再到各 mod 里读**。
      - **用设置的 mod 在每次 `render()` 开头现读**(`const hf = effective(loadPrefs({ shared, setShared }))`,之后只用 `hf`),
        不要在图标、行这类每个元素都会调的函数里再读——`setShared` 之后 Herdr 会让所有 mod 重新渲染,所以改动立即生效;
        读写在侧栏、标签栏的悬停清单、Agents 列表之间共用同一份设置。
-     - mod 之间不能互相 import,所以 `prefs.js` 在 `hanfang-settings`、`hanfang-sidebar`、`hanfang-tabs`、`hanfang-resume`
-       各有一份**逐字节相同**的副本,`hanfang-settings/test/copies.test.js` 会比对。改 `prefs.js` 时四份一起改
-       (改完各拷一份),再跑 `node --test mods/hanfang-settings/test/`。
+     - mod 之间不能互相 import,所以 `prefs.js` 在 `hf-settings`、`hf-sidebar`、`hf-tabs`、`hf-resume`
+       各有一份**逐字节相同**的副本,`hf-settings/test/copies.test.js` 会比对。改 `prefs.js` 时四份一起改
+       (改完各拷一份),再跑 `node --test mods/hf-settings/test/`。
      - 联动集中写在 `prefs.js`:`effective`(`tipSections` 要悬停清单和按目录分组都开着,`groupBranch` / `showBranch`、
        `rereadSec` 跟着分支开关),`itemDim` 决定配置页上哪几行变暗,`tagBarShown`(筛选中工具条临时出现)。
        各 mod 只认 `effective` 的结果,不要在自己的代码里重复写这些条件。
@@ -51,28 +51,28 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
      `app.restart`;`herdr-app do <mod>.<命令>` 不把参数交给 mod 的 `nextCommand()`。颜色只用 `theme()`
      的主题色,不写死色值。「汉坊 mod」页的名单在 `mods.js`(`MODS`),来源分组在同一文件的 `SOURCES` / `SOURCE_OF`,
      加一个 mod 时两边都要加;行上的英文名就是目录名。
-   - `hanfang-sidebar` 的轨道视图 views/rail.js(空间行+终端图标横排);侧栏只有一个 mod
-   - `hanfang-sidebar` better-sidebar 的分叉(agents 视图增强)
+   - `hf-sidebar` 的轨道视图 views/rail.js(空间行+终端图标横排);侧栏只有一个 mod
+   - `hf-sidebar` better-sidebar 的分叉(agents 视图增强)
      机器备注:机器头上的便签图标 → 弹层 `views/machine-notes.js`(每台机器一组「名称:值」),
      存 shared("hanfang.machine.notes"),key 与机器标签一致(机器名 / 本机 "__local__"),纯逻辑在
-     `notes.js`(不 import herdr,单测 `node --test mods/hanfang-sidebar/test/`)。机器删掉后备注不跟着删。
+     `notes.js`(不 import herdr,单测 `node --test mods/hf-sidebar/test/`)。机器删掉后备注不跟着删。
      机器卡片:机器头右键 → 弹层 `views/machine-card.js`(连接状态 + 标签 + 备注,底部是折叠/重连/新建空间;
      「编辑」按钮关掉卡片再打开标签或备注的弹层)。折叠状态(机器卡片里也能改,轨道每次渲染现读 localStorage
      "rail.machines.folded")和重连状态 RECONN 两边共用,连同卡片的高度估算都放在 `machinecard.js`
      (不 import herdr,有单测)。
-   - `hanfang-sidebar` 轨道的三层色块(`views/rail.js` 的 `spaceRow` 标题行、`chips` 终端区、`machineHeader` 机器行,
+   - `hf-sidebar` 轨道的三层色块(`views/rail.js` 的 `spaceRow` 标题行、`chips` 终端区、`machineHeader` 机器行,
      尺寸常量 `CARD`):轨道里不画边框和分隔线,机器行、标题行、终端图标区各用一种底色,一个空间的标题行和终端区上下相接。
      配色规则在不 import herdr 的 `railcolors.js`(`over` 把半透明主题色叠在底色上,`railPalette` 给出全部色块),
      每次 `render()` 用 `cardStyle()` 算一次;单测 `test/railcolors.test.js` 检查深色、浅色主题下相邻色块都分得开,
      改配色要让它继续通过。没选中的空间三块底色都很淡,选中(强调色)和悬停(更淡的强调色)都只换标题行的底色;`test/railcolors.test.js` 里写死了 ink、paper 下的实际色值,改配色要一起改。拖动排序时的落点线是唯一还会出现的线条。
      终端图标靠 `flex_wrap` 自然换行,没有自己估算一行放几个,别再加。
-   - `hanfang-sidebar` 空间里的终端图标按目录分组:规则在不 import herdr 的 `termgroups.js`(`groupPanes` 建目录树并
+   - `hf-sidebar` 空间里的终端图标按目录分组:规则在不 import herdr 的 `termgroups.js`(`groupPanes` 建目录树并
      合并单链、折叠状态 `loadDirFold` / `dirOpen` / `toggleDirFold` / `pruneDirFold`,存共享状态 `rail.term.dirs.folded`),
      单测 `test/termgroups.test.js`。`views/rail.js` 的 `termGroups` 每个空间存一份分组快照,只在「安静」时按新目录重排
      (鼠标不在该空间色块上、没在拖动、没有终端在运行),成员增减时立刻重排;窗格目录每帧只取一次(`paneList`,
      `render()` 开头清空),别在分组或图标里再调 `panes()`。`paneBusy` 是图标状态和换组时机共用的「是否在运行」判断。
      分组标题行(`groupHead`)没有底色和线条,不要再加色块。
-   - `hanfang-sidebar` 分组标题上的 git 分支:解析在不 import herdr 的 `githead.js`(`parseHead` 读 `.git/HEAD`,
+   - `hf-sidebar` 分组标题上的 git 分支:解析在不 import herdr 的 `githead.js`(`parseHead` 读 `.git/HEAD`,
      `gitdirPath` 解析 worktree 的 `.git` 文件,`branchOf` 从目录往上找到仓库根,`branchLabel` 决定显示的字,游离 HEAD 显示
      提交号前 7 位;单测 `test/githead.test.js`)。只用 Herdr 的 `readTextFile` 读文件,不启动 git。结果记在
      `views/rail.js` 的 `this.git`(「机器|目录 → 分支」,null 是查过了、不是仓库),由 `refreshBranches` 填:画的时候不读文件,
@@ -81,19 +81,19 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
      `cx.timer.after`(`githead.js` 的 `sleepOf` / `readIn`),mod 运行时里调用 `clearTimeout` 会抛错,抛错后别让「正在读」的标记
      一直留着。`init` 里直接读没有用(那时 `spaces()`、`panes()` 还是空的)。
      分支图标和分支名(`branchTag`)只是标注:点击不冒泡,免得触发行上的折叠或拖动;
-     只有一个目录的空间(`root.single`)没有标题,分支画在图标行末尾(`chips`)。悬停清单的目录名一行同样带分支(`hanfang-tip`
+     只有一个目录的空间(`root.single`)没有标题,分支画在图标行末尾(`chips`)。悬停清单的目录名一行同样带分支(`hf-tip`
      的 `header`,取 `l.branch`、悬停看 `l.full`)。
-   - `hanfang-sidebar` 机器头和空间行的用户标签:按行里剩余的宽度决定画几个,放不下的折成「+N」。
+   - `hf-sidebar` 机器头和空间行的用户标签:按行里剩余的宽度决定画几个,放不下的折成「+N」。
      宽度取轨道主体 `rail-body` 的 `on_size_change`,估算在 `tagfit.js`(不 import herdr,单测在同一目录);
      空间标题行的左右外边距 `TAG_FIXED.space` 里按 `CARD.margin`、`CARD.pad` 同样的数算(改一处要改另一处);
      点行里的一个标签就切换筛选里有没有它(筛选是 AND;筛选中也照常画行里的标签,可点的标签悬停变色);
-   - `hanfang-tip` 悬停信息弹层
+   - `hf-tip` 悬停信息弹层
    - `file-explorer`(顶栏「文件」面板)/ `file-editor`(编辑器,面板里点文件后在同一个标签页里打开)/
      `editor-links`(⌘ 点击终端里的路径):三个一起复制自 stefanoginella/herdr-powertools 主干
-     `0c7c7c7`(2026-12-15),界面文字直接写成了中文,做法同 hanfang-tabs;mod.json 里指令面板的标题和分组名也改了,
+     `0c7c7c7`(2026-12-15),界面文字直接写成了中文,做法同 hf-tabs;mod.json 里指令面板的标题和分组名也改了,
      `words` 搜索词保留英文。内部名字没改:mod 名、指令 id(`file-editor.*`、`file-explorer.*`)、共享状态的键在三个 mod
      之间互相引用,要改名得三个一起改,并同步 layouts/hanfang.json。布局 root 的 `link_handlers` 里 `editor-links` 排在
-     `hanfang-links` 前面。上游的 `*.test.mjs` 引用上游仓库的 `docs/tests/mod-view.mjs`,拷到这里跑不起来
+     `hf-links` 前面。上游的 `*.test.mjs` 引用上游仓库的 `docs/tests/mod-view.mjs`,拷到这里跑不起来
      (原样,不是汉化弄坏的);其中的文案断言已跟着界面改成中文。改文案时按整条字串替换,不要用正则去碰
      shell 脚本、正则和按键名里的英文。这三个 mod 装在 COMMUNITY_MODS 里(拷贝到现场),不走字典汉化。
    - `git-panel`(顶栏「变更」面板,取代了布局里的 better-changes)/ `git-diff`(差异查看器,「文件」右键的「打开差异」
@@ -103,37 +103,37 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
    - 早期的四个 mod 已于 2027-01-01 从仓库删掉:`hanfang-files`(早期「浏览」面板)、原版 `better-tabs`、`better-changes`
      (早期「变更」面板)和 `files-zh`(Herdr 自带文件浏览器的汉化版)。**不要再把它们加回 OWN_MODS / COMMUNITY_MODS**,
      也不要恢复 `zh-mods-patch/dicts/better-changes.json`。`branch-pr` 不再探测 better-changes:点 PR 里改动的文件,始终在浏览器里
-     打开这个 PR 的文件列表。还被引用、所以留下来的一个:`hanfang-new-menu`(标签栏「新建标签页」按钮 `openOverlay({ mod: "hanfang-new-menu" })`
+     打开这个 PR 的文件列表。还被引用、所以留下来的一个:`hf-new-menu`(标签栏「新建标签页」按钮 `openOverlay({ mod: "hf-new-menu" })`
      打开它)。`better-icons` 的图标原来由 better-changes 读;仓库里的代码已经不读它,但配置目录里装着的社区 mod `better-files`
      仍按路径读 `mods/better-icons`,所以还留着。
      配置目录里旧的 `main-zh` 布局(汉坊最早那个版本的 `layouts/main-zh.json`)引用的 mod 都已经删掉或改名,Herdr 的布局列表里
      也没有它;这个文件和它在 `layouts/.state/` 里的状态文件已于 2027-01-01 删除,不要加回来。删 mod 之前要搜过整个仓库、`layouts/`、
      `keys.json`、`shared.json` 和其它 mod 的 `openOverlay` / `run("tab.new")`。
-   - `hanfang-tabs` 标签栏:复制自社区 better-tabs(munza/herdr-mods 3.0.0),文案直接写成中文,
+   - `hf-tabs` 标签栏:复制自社区 better-tabs(munza/herdr-mods 3.0.0),文案直接写成中文,
      之后按汉坊的需要改,和原版不再同步(mod.json 的 `cloned_from` 只是来源说明)。汉坊自己的改动在 views/pane-icons.js:标签里每个窗格一个图标
      (画法同侧栏轨道,最多 4 个,超出并成 +N,点图标选中标签并聚焦该窗格)。图标记忆与侧栏一致:
      终端回落 shell 后保留上次程序的图标(灰调);标签栏自己记在 localStorage `tabs.lastProg`,
-     拿不到时读共享状态 `hanfang.lastProg`——那是 hanfang-sidebar 的 rail.js 存/公布自己的记忆
+     拿不到时读共享状态 `hanfang.lastProg`——那是 hf-sidebar 的 rail.js 存/公布自己的记忆
      (`rail.lastProg`)时顺手发布的,两边模块启动先后不定,所以要现取、不要在 init 里拷贝。
      标签的名字在 title.js(`tabLabel(tab, panes())`,单测 test/title.test.js):起过名的标签
      (`tab.named`)照旧;没起名的优先显示里面主窗格的终端标题——agent 会把会话标题写在那里,
      先挑跑着 agent 的窗格——路径、user@host、agent 自己的默认名字(pi 的「π - 用户名」、
      「Claude Code」)不算;拿不到可用的就还是 Herdr 给的序号。只改显示,不调 tab.rename。
-     侧栏 Agents 列表(`hanfang-sidebar/views/agents.js`)用同一套规则,纯逻辑拷贝在
-     `hanfang-sidebar/title.js`(mod 之间不互相 import),改一边要改另一边。一行不能先用
+     侧栏 Agents 列表(`hf-sidebar/views/agents.js`)用同一套规则,纯逻辑拷贝在
+     `hf-sidebar/title.js`(mod 之间不互相 import),改一边要改另一边。一行不能先用
      `AgentInfo.tab_name`:没起名的标签它就是序号。悬停空间行里的终端图标弹出的清单
-     (`views/rail.js` 的 openTip,hanfang-tip 弹层)也按这条链:起过的标签名 > 会话标题 > 序号。
+     (`views/rail.js` 的 openTip,hf-tip 弹层)也按这条链:起过的标签名 > 会话标题 > 序号。
      清单按目录分段和图标区共用同一棵树(`termgroups.js` 的 `tipSections`;`chips` 把根一路传到 `chip` 的 `tipHover`),
-     目录名那一行是 `lines` 里 `head: true` 的项,由 `mods/hanfang-tip/main.js` 画成一行灰字,长路径用 `middleTrim` 省略。
+     目录名那一行是 `lines` 里 `head: true` 的项,由 `mods/hf-tip/main.js` 画成一行灰字,长路径用 `middleTrim` 省略。
      普通终端的命令开始/结束状态:shell 钩子 `shell/hanfang.zsh` 用 `hc label`
      往终端上打 `hanfang.cmd=<run|ok|fail|end>:<毫秒时间戳>`,两处读 `terminals()[i].labels`:
-     标签栏(`hanfang-tabs/views/pane-icons.js` 的 `commandState`)按 ok/fail 给图标上成功/失败色——成功用
+     标签栏(`hf-tabs/views/pane-icons.js` 的 `commandState`)按 ok/fail 给图标上成功/失败色——成功用
      `t.done`、失败用 `t.blocked`(与 agent 一致;catppuccin 主题里 done 是蓝色不是绿),只认时间戳更新的;
-   - 面板(mod 窗格)的图标:标签栏(`hanfang-tabs/views/pane-icons.js` 的 `paneIcon`)读共享状态 `mod-icons`
+   - 面板(mod 窗格)的图标:标签栏(`hf-tabs/views/pane-icons.js` 的 `paneIcon`)读共享状态 `mod-icons`
      (mod 名 → svg 路径),一般由各 mod 自己发布。社区复制的 file-editor、file-explorer、git-panel、
-     git-diff 不发布,由标签栏替它们发布(`hanfang-tabs/mod-icons.js` 的 `MOD_ICONS`,图标在 `hanfang-tabs/icons/`,
+     git-diff 不发布,由标签栏替它们发布(`hf-tabs/mod-icons.js` 的 `MOD_ICONS`,图标在 `hf-tabs/icons/`,
      要用 `stroke="currentColor"` 的线条 svg 才着得上状态色)。新增面板没登记就会显示成「?」。
-     侧栏(`hanfang-sidebar/cmd.js` 的 `commandRunning`,`views/rail.js` 的 chip)最新一条是 run 就让普通
+     侧栏(`hf-sidebar/cmd.js` 的 `commandRunning`,`views/rail.js` 的 chip)最新一条是 run 就让普通
      shell 终端的图标慢闪烁。为什么需要:带特权的程序(`/usr/bin/top`)Herdr 读不到命令行,
      `program` 回落成 shell,`running(p)` 判成没在跑。agent 终端不看这个标签(agent 整段会话都是一条
      命令,标签会一直是 run)。`end` 是钩子装进每个新 shell 时后台报的,用来清掉 shell 被杀后留下的 run。
@@ -141,20 +141,20 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
      汉坊的 shell 钩子都在这一个文件里(命令历史 + 命令开始/结束状态),别再拆成第二个文件、第二行
      ~/.zshrc(owner 要求放在一起);加新的 shell 钩子就加进这个文件,段落之间不能 `return`(文件还有下文)。
      钩子是可选项,装它要改 ~/.zshrc——`shell/install.sh`,**先问用户**;只支持 zsh、只管本机。
-   - 侧栏滚动条(`hanfang-sidebar` 的 `views/rail.js`、`views/agents.js`):`mode("scrolling")`,只在滚动时出现、
+   - 侧栏滚动条(`hf-sidebar` 的 `views/rail.js`、`views/agents.js`):`mode("scrolling")`,只在滚动时出现、
      停下后自动淡出。Herdr 自带滚动条的 `.mode()` 只有「何时显示」一个选项,形状(圆角、粗细)和颜色没有接口,
      要圆角只能关掉自带滚动条自己画(owner 决定先不做)。别改回 `"always"`。
      ~/.zshrc 那一行直接 source 仓库里的文件(约定位置下每台机器路径相同),不经 ~/.local/share 中转
-   - `hanfang-move` 把整个标签页移到同机器的其它空间:直接改那台机器 core 的布局文档
+   - `hf-move` 把整个标签页移到同机器的其它空间:直接改那台机器 core 的布局文档
      (`hc connect` 的 doc.get / doc.set,带版本号,被拒就重读再试),不用 park + hc label
      ——那条路 Herdr 认领时会把窗格压成等宽一行,分屏结构就没了。纯逻辑在 move.js,
-     有单测 `node --test mods/hanfang-move/test/`;真实操作在 io.js
+     有单测 `node --test mods/hf-move/test/`;真实操作在 io.js
    - 按终端保存命令历史(可选):在同一个钩子文件 `shell/hanfang.zsh` 的第一段,由 ~/.zshrc source,只在有
      `HC_TERMINAL_ID` 的终端里生效,把 `HISTFILE` 指到 `~/.local/state/herdr/hanfang-history/<终端编号>.hist`
      (`incappendhistory`,关掉 `sharehistory`,每个终端自己的文件最多 `SAVEHIST`=2000 条,内存里的
      `HISTSIZE`=13000 要装得下公共历史 + 自己的)。装它要改 ~/.zshrc——
      `shell/install.sh`,**先问用户**;只支持 zsh、只管本机(和命令开始/结束状态是同一次安装)。
-     删历史文件在 `hanfang-resume` 常驻副本的 `dropHistory`(main.js):见过的本机终端从 `terminals()`
+     删历史文件在 `hf-resume` 常驻副本的 `dropHistory`(main.js):见过的本机终端从 `terminals()`
      里不见满 `GONE_MS`(30 秒)才去问 `hc get`,只有 `core.js` 的 `notFound` 认可(kind 是 `not_found`
      且 message 报的就是这个终端)才 `rm <目录>/<编号>.hist`,其它回答都不删。注意 mod 里拿到的 hc 报错是
      `code 3` + `stderr` 里的 JSON(命令行里是打在 stdout),`notFound` 两边都读。关掉标签后终端还留在
@@ -171,12 +171,12 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
      再 `fc -R` 自己的文件,所以内存里自己的在最后 = 上方向键先翻到(zsh 自己那套读文件的在这之后,重复的
      行不会再进一遍)。读内存只做一次(`HANFANG_POOL_LOADED`),手动 source ~/.zshrc 不会读出第二份。
      文件不存在时才导入一次 `~/.zsh_history` 最近的命令(去掉时间戳前缀)。
-   - `hanfang-resume` 会话恢复:core 重启丢了 holder / holder 崩溃 / 机器重启后,终端会被重建成
+   - `hf-resume` 会话恢复:core 重启丢了 holder / holder 崩溃 / 机器重启后,终端会被重建成
      空 shell,agent 的会话就断了。三层:① agent 把会话 id 打到终端标签 `hanfang.session=<agent>:<id>`
      (`resume-hooks/`:Claude 和 Codex 的 SessionStart hook;Hermes、pi 自己上报 OSC 7577,由 core 原生恢复,
      不用 hook;dsh-tui 没法上报,mod 按「同目录最新的会话」猜并打标签;omp 只能手动,见 resume-hooks/README.md);② 布局里高度 0 的常驻副本每秒对一遍终端,
      「有标签 + 回到 shell + shell 的 pid 变了」就把 `<agent> resume <id>` 敲进去(判断在 core.js 的
-     `reconcile`,纯逻辑,有单测 `node --test mods/hanfang-resume/test/`);③ 右键标签栏/侧栏的窗格图标
+     `reconcile`,纯逻辑,有单测 `node --test mods/hf-resume/test/`);③ 右键标签栏/侧栏的窗格图标
      →「恢复会话…」,列出这个窗格的上次会话和同目录最近的会话(store.js 读六家会话库,轮着排)。窗格上次用过的会话(靠标签认)排在第一行并高亮;标签是 hook 装好之前开的会话就没有,这时不高亮。
      main.js 的 `AGENT_COLOR` 要覆盖 core.js `AGENTS` 的每一个键(缺一个,列表里一出现那种会话整个弹层就渲染失败)。
      mod 里 `terminals()` 的形状和 `hc get --json` 不一样:上报是 `report: { app, state }`、`status` 是
@@ -211,7 +211,7 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
 - `zh-mods-patch/dicts` 里只能放界面文案:它是对源码的整词替换,程序逻辑里比较的值(如 GitHub 审阅状态
   `"REQUESTED"`)不能翻译,否则判断永远不成立。`apply.py` 的 `--restore` 只接受合法的 mod 名
 - 拼给 shell 的命令,路径、文件名、正则一律用参数传(`sh -c '… "$1" "$2"' sh <参数>`),不要拼进命令字符串;
-  例子见 `hanfang-sidebar/views/subagents.js`
+  例子见 `hf-sidebar/views/subagents.js`
 - Windows:汉坊只在 macOS 上验证,支持范围写在 `README.md` 的「Windows 支持范围」一节;新写的东西不要依赖
   macOS 专有命令(`chflags`、`osascript`、`rm -rf` 之类),实在避不开就在那一节里写明
 
@@ -240,8 +240,8 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
 
 ## 验收清单(动过东西后)
 
-- 三个 hanfang mod:`herdr-app check` 通过、无 `*.error` 文件;改过 `hanfang-settings` 或它的 `prefs.js` 时,
-  四份 `prefs.js` 的比对在 `node --test mods/hanfang-settings/test/` 里;动过「汉坊 mod」页或 `mods.js` 时,
+- 三个 hanfang mod:`herdr-app check` 通过、无 `*.error` 文件;改过 `hf-settings` 或它的 `prefs.js` 时,
+  四份 `prefs.js` 的比对在 `node --test mods/hf-settings/test/` 里;动过「汉坊 mod」页或 `mods.js` 时,
   完工后确认 `~/.config/herdr-app/mods/`、`mods-disabled/` 和开始前一样(没有留下停用的 mod、没有多出 `mods-disabled/`)
 - 改完 mod 要 `herdr-app do app.restart`:偶尔返回 ok 但 app 没有自己起来(等 3 分钟仍连不上),
   这时用 `open -g -a /Applications/Herdr.app` 重新打开,不要用带 `--restore-window` 的方式(会把窗口拉到前台)

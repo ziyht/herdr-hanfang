@@ -1,5 +1,5 @@
 #!/bin/sh
-# Codex 的 SessionStart hook:把会话 id 打到所在终端的标签上(hanfang-resume 用)。
+# Codex 的 SessionStart hook:把会话 id 打到所在终端的标签上(hf-resume 用)。
 #   标签:hanfang.session=codex:<会话 id>,由 hc 存进 core 的 terminals.json,core 重启不丢。
 #   触发:会话开始(新开或 resume)。
 # 只在 Herdr 终端里干活(HC_TERMINAL_ID 由 hc 设);别的环境直接退出。

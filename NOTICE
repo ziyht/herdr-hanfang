@@ -5,7 +5,7 @@ This product includes:
 1. Chinese-language derivative works of the Herdr desktop app's shipped mods
    and frame screens (https://herdr.dev, Apache License 2.0):
 
-   - mods/hanfang-* derived from Herdr's shipped mods are Chinese translations of Herdr's shipped mods (machine-add,
+   - mods/hf-* derived from Herdr's shipped mods are Chinese translations of Herdr's shipped mods (machine-add,
      menu, pane, picker, toast, workspace-chrome,
      workspace-status, worktree), cloned at Herdr 0.1.16 and translated.
    - zh-patch/zh/*.js are Chinese translations of Herdr's shipped mod and
@@ -22,15 +22,15 @@ This product includes:
    - mods/better-icons, mods/branch-pr, mods/branch-issue from munza/herdr-mods (Apache License
      2.0):
      https://github.com/munza/herdr-mods
-     mods/hanfang-sidebar and mods/hanfang-tabs derive
+     mods/hf-sidebar and mods/hf-tabs derive
      from that repo's better-sidebar and better-tabs.
      Shipped as the English originals; zh-mods-patch/dicts/*.json provide
      Chinese translations applied in place (dictionary-based string
      replacement) at install time.
    - mods/herdr-nvim, mods/herdr-nvim-header from ChmaraX/herdr-nvim
      (MIT License): https://github.com/ChmaraX/herdr-nvim
-     herdr-nvim-header is locally modified to reference the hanfang-pane header
-   - mods/hanfang-sidebar is a modified fork of better-sidebar, and
+     herdr-nvim-header is locally modified to reference the hf-pane header
+   - mods/hf-sidebar is a modified fork of better-sidebar, and
      mods/hanfang-spaces/git/pr-status.js is copied from it (both Apache
      License 2.0, munza/herdr-mods); the same license and attribution
      apply. hermes-bridge/herdr-status.py is original work for this
@@ -39,7 +39,7 @@ This product includes:
 
 3. Third-party assets:
 
-   - Icon SVGs (mods/hanfang-workspace-chrome/*.svg and other mod assets)
+   - Icon SVGs (mods/hf-workspace-chrome/*.svg and other mod assets)
      originate from Lucide (https://lucide.dev), ISC License, as shipped
      with Herdr.
    - themes/catppuccin.json follows the Catppuccin Mocha palette

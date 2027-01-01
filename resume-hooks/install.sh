@@ -2,7 +2,7 @@
 # 把「报会话 id」的 hook 注册到各 agent 自己的配置里(可重复跑,已经注册过的不动):
 #   Claude Code → ~/.claude/settings.json        hooks.SessionStart
 #   Codex       → ~/.codex/hooks.json            hooks.SessionStart(文件不存在就新建)
-# 作用:每个会话开始时把自己的会话 id 打到终端标签上,hanfang-resume 据此自动/手动恢复会话。
+# 作用:每个会话开始时把自己的会话 id 打到终端标签上,hf-resume 据此自动/手动恢复会话。
 # 只支持本机。改之前先备份 <配置文件>.bak-<时间>。
 # Codex 第一次生效前要在 Codex 的界面里确认一次「Hooks need review → Trust all and continue」。
 set -e

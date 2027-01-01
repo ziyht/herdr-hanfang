@@ -7,7 +7,7 @@
 
 Herdr 通过终端的 OSC 7501 转义序列识别 agent;hermes 侧用 shell hooks
 在关键事件上把状态与用量写到 `~/.hermes/herdr-status/term/`,由汉坊的
-`hanfang-sidebar`(轨道视图与 Agents 视图)读取展示。六个事件:
+`hf-sidebar`(轨道视图与 Agents 视图)读取展示。六个事件:
 
 | 事件 | 写入状态 |
 |---|---|
@@ -45,7 +45,7 @@ model 整轮都在);tmp + `os.replace` 原子替换,UI 不会读到半截文件�
 ## 子代理镜像窗格(通用 watcher,纯 mod 侧)
 
 子代理跑在进程里、没有终端,但各工具都会把自己的运行日志流式写到文件。汉坊
-侧栏内置一个 watcher(`mods/hanfang-sidebar/views/subagents.js`):每 5 秒扫一遍
+侧栏内置一个 watcher(`mods/hf-sidebar/views/subagents.js`):每 5 秒扫一遍
 **适配器**声明的来源,发现新任务 → 向右分屏、只读 `tail` 其日志;日志出现结束
 标记 → 关窗格。
 
@@ -61,7 +61,7 @@ model 整轮都在);tmp + `os.replace` 原子替换,UI 不会读到半截文件�
 ```
 
 接新工具(Claude Code / Codex …)只加一个 JSON 到
-`mods/hanfang-sidebar/adapters/`,不改代码(该目录在符号链接下 = 仓库本身)。
+`mods/hf-sidebar/adapters/`,不改代码(该目录在符号链接下 = 仓库本身)。
 
 - 不用 Hermes hook、不用 allowlist 授权、不依赖进程环境——触发源就是文件系统
 - 分屏拆在当前聚焦窗格右侧,同时最多 4 个;窗格里是只读尾随

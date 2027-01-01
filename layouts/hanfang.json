@@ -14,7 +14,7 @@
           "id": "brand",
           "type": "block",
           "content": {
-            "mod": "hanfang-workspace-chrome"
+            "mod": "hf-workspace-chrome"
           },
           "size": {
             "px": 46
@@ -29,7 +29,7 @@
               "id": "sidebar",
               "type": "block",
               "content": {
-                "mod": "hanfang-sidebar"
+                "mod": "hf-sidebar"
               },
               "size": {
                 "weight": 1
@@ -41,7 +41,7 @@
           "id": "sidebar-footer",
           "type": "block",
           "content": {
-            "mod": "hanfang-workspace-chrome",
+            "mod": "hf-workspace-chrome",
             "props": {
               "footer": true
             }
@@ -67,7 +67,7 @@
           "id": "tabs",
           "type": "block",
           "content": {
-            "mod": "hanfang-tabs",
+            "mod": "hf-tabs",
             "props": {
               "rememberPanels": {
                 "container": "panel",
@@ -145,7 +145,7 @@
                       "mod": "herdr-nvim-header",
                       "props": {
                         "replaces": {
-                          "mod": "hanfang-pane"
+                          "mod": "hf-pane"
                         }
                       }
                     },
@@ -223,7 +223,7 @@
           "id": "status",
           "type": "block",
           "content": {
-            "mod": "hanfang-workspace-status"
+            "mod": "hf-workspace-status"
           },
           "size": {
             "px": 28
@@ -233,7 +233,7 @@
           "id": "resume-watch",
           "type": "block",
           "content": {
-            "mod": "hanfang-resume"
+            "mod": "hf-resume"
           },
           "size": {
             "px": 0
@@ -258,10 +258,10 @@
     12,
     16
   ],
-  "terminal_menu": "hanfang-menu",
+  "terminal_menu": "hf-menu",
   "link_handlers": [
     "editor-links",
-    "hanfang-links"
+    "hf-links"
   ],
-  "toast": "hanfang-toast"
+  "toast": "hf-toast"
 }

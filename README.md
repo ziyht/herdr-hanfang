@@ -12,20 +12,20 @@
 
 | 功能 | 做什么 | 来自 |
 |---|---|---|
-| [侧边栏](#侧边栏) | 每个空间一行,名下的终端画成一排图标,一眼看出哪个 agent 在跑、哪个在等你 | 自制 `hanfang-sidebar` |
-| [标签和筛选](#标签和筛选) | 给机器、空间、终端加标签,再按标签筛选侧栏 | 自制 `hanfang-sidebar` |
-| [机器备注](#机器备注) | 给每台机器记几条「名称:值」,比如登录方式;鼠标停在图标上就能看到 | 自制 `hanfang-sidebar` |
-| [标签栏](#标签栏) | 标签上显示 agent 的会话标题;每个窗格一个图标,命令跑完按结果显示颜色 | 自制 `hanfang-tabs` |
+| [侧边栏](#侧边栏) | 每个空间一行,名下的终端画成一排图标,一眼看出哪个 agent 在跑、哪个在等你 | 自制 `hf-sidebar` |
+| [标签和筛选](#标签和筛选) | 给机器、空间、终端加标签,再按标签筛选侧栏 | 自制 `hf-sidebar` |
+| [机器备注](#机器备注) | 给每台机器记几条「名称:值」,比如登录方式;鼠标停在图标上就能看到 | 自制 `hf-sidebar` |
+| [标签栏](#标签栏) | 标签上显示 agent 的会话标题;每个窗格一个图标,命令跑完按结果显示颜色 | 自制 `hf-tabs` |
 | [文件面板](#文件和编辑器) | 跟着焦点终端所在文件夹的文件树;点文件用编辑器打开,右键新建、重命名、移到废纸篓 | `file-explorer`,复制自 herdr-powertools |
 | [编辑器](#文件和编辑器) | 在终端旁边看和改文件;⌘ 点击终端里的路径跳到那一行 | `file-editor`、`editor-links`,复制自 herdr-powertools |
 | [变更面板](#变更和差异) | 列出当前仓库的改动;指令面板里切换分支、拉取、推送、生成提交说明 | `git-panel`、`git-diff`,复制自 herdr-powertools |
 | [PR 面板和议题面板](#pr-面板和议题面板) | 顶栏「PR」和「议题」,不用离开窗口 | 社区 `branch-pr`、`branch-issue` |
-| [会话恢复](#会话恢复) | Herdr 重启或机器重启之后,自动把 agent 的会话恢复回去 | 自制 `hanfang-resume` |
-| [移动标签页](#移动标签页) | 把整个标签页挪到同一台机器的另一个空间,终端不停 | 自制 `hanfang-move` |
+| [会话恢复](#会话恢复) | Herdr 重启或机器重启之后,自动把 agent 的会话恢复回去 | 自制 `hf-resume` |
+| [移动标签页](#移动标签页) | 把整个标签页挪到同一台机器的另一个空间,终端不停 | 自制 `hf-move` |
 | [命令历史和命令状态](#命令历史和命令状态) | 每个终端有自己的命令历史;命令跑完,终端图标按结果显示颜色 | 可选,`shell/hanfang.zsh` |
 | [Hermes 集成](#hermes-集成可选) | Hermes 终端显示自己的图标、状态和上下文用量 | 可选,`hermes-bridge` |
-| 中文界面 | 侧栏、标签栏、右键菜单、通知、状态栏、设置页都是中文 | `hanfang-*` 翻译系列 mod、`zh-mods-patch`、`zh-patch` |
-| [配置页](#配置页) | 侧栏左下角的「汉坊」打开一个窗口,开关侧栏、标签栏、会话恢复的各项功能,改完立即生效;「汉坊 mod」页可以隐藏界面里的块、停用用不到的汉坊 mod(停用后要重启) | 自制 `hanfang-settings` |
+| 中文界面 | 侧栏、标签栏、右键菜单、通知、状态栏、设置页都是中文 | `hf-*` 翻译系列 mod、`zh-mods-patch`、`zh-patch` |
+| [配置页](#配置页) | 侧栏左下角的「汉坊」打开一个窗口,开关侧栏、标签栏、会话恢复的各项功能,改完立即生效;「汉坊 mod」页可以隐藏界面里的块、停用用不到的汉坊 mod(停用后要重启) | 自制 `hf-settings` |
 
 每个功能的细节和限制见 [FEATURES.md](FEATURES.md)。
 
@@ -260,7 +260,7 @@ osascript -e 'quit app "Herdr"'; sleep 3; open -a Herdr
 
 | 部分 | Windows 上的情况 |
 |---|---|
-| 汉坊布局、汉坊自己的 mod、`hanfang-*` 翻译文案、`zh-mods-patch` 字典汉化 | 可用。实测时 29 个 mod 逐个 `herdr-app check` 全部通过 |
+| 汉坊布局、汉坊自己的 mod、`hf-*` 翻译文案、`zh-mods-patch` 字典汉化 | 可用。实测时 29 个 mod 逐个 `herdr-app check` 全部通过 |
 | `install.sh` | 跑不了,它需要 bash、`rsync`、符号链接和 `python3`。需要照它的步骤手动安装 |
 | 界面汉化 `zh-patch` | 不可用。它靠 macOS 专有的文件锁,设置页、命令面板、欢迎页等保持英文 |
 | PR 面板、议题面板 | 不可用。它们带的辅助程序是 macOS(arm64)版的 |
@@ -278,14 +278,14 @@ osascript -e 'quit app "Herdr"'; sleep 3; open -a Herdr
 
 ## 升级
 
-Herdr 升级后,把每个 `mods/hanfang-<name>` 与新版 `mods/<name>` 逐对比较,把功能差异移植到中文版本,保留中文文案;`mod.json` 的 `cloned_from.version` 记录当前同步的版本。`zh-patch` 的做法相同:先 `--restore`,升级,移植,再运行 `apply.sh`。
+Herdr 升级后,把每个 `mods/hf-<name>` 与新版 `mods/<name>` 逐对比较,把功能差异移植到中文版本,保留中文文案;`mod.json` 的 `cloned_from.version` 记录当前同步的版本。`zh-patch` 的做法相同:先 `--restore`,升级,移植,再运行 `apply.sh`。
 
 ## 致谢与许可
 
 Apache-2.0,见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)。
 
-- `hanfang-sidebar`、`hanfang-tabs` 由 [munza/herdr-mods](https://github.com/munza/herdr-mods) 里的 better-sidebar、better-tabs 改编而来(Apache-2.0);better-icons、branch-pr、branch-issue 也来自这个仓库。
+- `hf-sidebar`、`hf-tabs` 由 [munza/herdr-mods](https://github.com/munza/herdr-mods) 里的 better-sidebar、better-tabs 改编而来(Apache-2.0);better-icons、branch-pr、branch-issue 也来自这个仓库。
 - `file-explorer`、`file-editor`、`editor-links`、`git-panel`、`git-diff` 复制自 [stefanoginella/herdr-powertools](https://github.com/stefanoginella/herdr-powertools)(2026-12-15 的主干)。前三个的界面文字改成了中文。`file-explorer/icons` 里是 Material Design 图标(MIT),许可见该目录。
 - `herdr-nvim`、`herdr-nvim-header` 来自 [ChmaraX/herdr-nvim](https://github.com/ChmaraX/herdr-nvim)(MIT,header 有本地修改)。
-- `mods/hanfang-*` 里的翻译系列 mod 和 `zh-patch/` 由 Herdr 自带的 mod 和界面源码翻译而来,部分译文借自 [yzj160212/herdr-zh](https://github.com/yzj160212/herdr-zh)(Apache-2.0)。
+- `mods/hf-*` 里的翻译系列 mod 和 `zh-patch/` 由 Herdr 自带的 mod 和界面源码翻译而来,部分译文借自 [yzj160212/herdr-zh](https://github.com/yzj160212/herdr-zh)(Apache-2.0)。
 - 图标来自 [Lucide](https://lucide.dev)(ISC);主题配色是 Catppuccin Mocha。
