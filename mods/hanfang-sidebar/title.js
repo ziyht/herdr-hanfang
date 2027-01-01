@@ -45,9 +45,10 @@ export function usableTitle(title, program, own = []) {
 
 // 标签显示的名字。有人起过的名字(tab.rename、tab.new {name})永远优先;
 // 其次是里面 agent 的会话标题;都没有就是 Herdr 给的序号。
-export function tabLabel(tab, ps = []) {
+// sessionTitle = false 时(汉坊配置页关掉「没起名的标签显示会话标题」)没起名的标签只显示序号。
+export function tabLabel(tab, ps = [], sessionTitle = true) {
   if (tab.named) return tab.name;
-  const lead = leadPane(tab, ps);
+  const lead = sessionTitle ? leadPane(tab, ps) : null;
   if (lead && usableTitle(lead.title, lead.program, [lead.terminal])) return cleanTitle(lead.title);
   return tab.name;
 }

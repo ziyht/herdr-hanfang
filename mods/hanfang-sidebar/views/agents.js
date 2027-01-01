@@ -37,6 +37,8 @@ import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption } from
 import { effectiveTags, loadTags, loadFilter, matches } from "../tags.js";
 import { TagRow } from "./tag-ui.js";
 import { tabLabel, leadPane, usableTitle, cleanTitle } from "../title.js";
+// 汉坊配置(不 import herdr 的小模块):Agents 分组的折叠状态存在共享状态里,重启后记得。
+import { loadPrefs, loadAgentsFold, saveAgentsFold } from "../prefs.js";
 
 // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
 const narrow = () => (findNode(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
@@ -126,12 +128,13 @@ function icon(p, size, color) {
 // What a row calls an agent: its tab's title, or failing that its own.
 function agentLabel() {
   const tabs = spaces().flatMap((s) => s.tabs);
+  const sessionTitle = loadPrefs({ shared, setShared }).tb2SessionTitle;
   return (a) => {
     const tab = tabs.find((candidate) => candidate.id === a.tab);
     // 找不到所在标签时(比如别的机器上的 agent),直接看 agent 自己报的终端标题。
     return tab
-      ? title(tab, panes())
-      : usableTitle(a.title, a.program, [a.pane && panes().find((p) => p.pane === a.pane)?.terminal])
+      ? title(tab, panes(), sessionTitle)
+      : sessionTitle && usableTitle(a.title, a.program, [a.pane && panes().find((p) => p.pane === a.pane)?.terminal])
         ? cleanTitle(a.title)
         : a.program?.name || "";
   };
@@ -154,7 +157,8 @@ export class Agents {
   init(_props, cx) {
     this.sortOpen = false;
     this.sortFocus = cx.focus_handle();
-    this.folded = new Set();
+    // 哪些分组收起,存在共享状态里(和机器折叠同一种存储):重启后照旧。
+    this.folded = loadAgentsFold({ shared, setShared });
     // Each agent's last state and when it changed (ms), kept across restarts.
     this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}");
     this.pins = JSON.parse(localStorage.getItem("pins") ?? "[]");
@@ -433,6 +437,8 @@ export class Agents {
     const sort = sortOf();
     const all = terminals();
     const now = Date.now();
+    // 没起名的标签显示会话标题还是序号(配置页,和标签栏同一个开关)。
+    const sessionTitle = loadPrefs({ shared, setShared }).tb2SessionTitle;
     // hermes:面板 OSC 恒 idle(launcher 只报一次),用会话记录覆盖状态,
     // 与 spaces-rail-zh 的闪烁判定一致。
     // 标签筛选:与轨道共用 shared("hanfang.tags.filter")。
@@ -513,6 +519,7 @@ export class Agents {
 
   toggleFold(id, cx) {
     if (!this.folded.delete(id)) this.folded.add(id);
+    saveAgentsFold({ shared, setShared }, this.folded);
     cx.notify();
   }
 

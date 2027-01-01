@@ -28,6 +28,29 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
 3. **zh-mods-patch 字典** — 社区 mod 英文底版 + dicts/*.json 就地替换;
    **不变量:`pristine/<mod>` + dict == 现场 mod**,任何改动后必须复核
 4. **hanfang- 自制/分叉族** — 我们自己的东西,一律 `hanfang-` 前缀:
+   - `hanfang-settings` 配置页(2027-01-01):入口是侧栏页脚「设置」旁边的「汉坊」(按钮画在 `workspace-chrome-zh/main.js` 的页脚里,
+     只有这个 -zh mod 有页脚;点它 `run("mod.open", { name: "hanfang-settings" })`),窗口是 mod.json 里
+     `overlay.kind = "dialog"` 的弹层,Esc / 点窗口外由 Herdr 负责。第一阶段的 20 项见 FEATURES.md 的「配置页」。
+     设置的读写规则:
+     - 所有设置放在共享状态的**一个键** `hanfang.settings`;纯逻辑在 `mods/hanfang-settings/prefs.js`(不 import herdr):
+       `loadPrefs` 读并用默认值补缺,`effective(obj)` 算出联动后的结果,`savePrefs(io, patch)` 合并保存,`restoreDefaults`
+       全部恢复,`ITEMS` 是配置页的条目表,**加开关先在这里加一项,再到各 mod 里读**。
+     - **用设置的 mod 在每次 `render()` 开头现读**(`const hf = effective(loadPrefs({ shared, setShared }))`,之后只用 `hf`),
+       不要在图标、行这类每个元素都会调的函数里再读——`setShared` 之后 Herdr 会让所有 mod 重新渲染,所以改动立即生效;
+       读写在侧栏、标签栏的悬停清单、Agents 列表之间共用同一份设置。
+     - mod 之间不能互相 import,所以 `prefs.js` 在 `hanfang-settings`、`hanfang-sidebar`、`hanfang-tabs`、`hanfang-resume`
+       各有一份**逐字节相同**的副本,`hanfang-settings/test/copies.test.js` 会比对。改 `prefs.js` 时四份一起改
+       (改完各拷一份),再跑 `node --test mods/hanfang-settings/test/`。
+     - 联动集中写在 `prefs.js`:`effective`(`tipSections` 要悬停清单和按目录分组都开着,`groupBranch` / `showBranch`、
+       `rereadSec` 跟着分支开关),`itemDim` 决定配置页上哪几行变暗,`tagBarShown`(筛选中工具条临时出现)。
+       各 mod 只认 `effective` 的结果,不要在自己的代码里重复写这些条件。
+     - Agents 列表的折叠状态不在设置键里,单独存 `hanfang.agents.folded`(`loadAgentsFold` / `saveAgentsFold`),
+       「恢复默认」不动它。
+     - 在 Herdr 里踩过的坑:弹层里关自己要用 `closeOverlay(props().overlay)`,不带 id 的 `closeOverlay()` 什么都不做;
+     弹层 View 的 `init` 等弹层第一次画出来才跑;mod.json 的 palette 只在启动时读,往里加命令后要
+     `app.restart`;`herdr-app do <mod>.<命令>` 不把参数交给 mod 的 `nextCommand()`。颜色只用 `theme()`
+     的主题色,不写死色值。「汉坊 mod」页的名单在 `mods.js`(`MODS`),来源分组在同一文件的 `SOURCES` / `SOURCE_OF`,
+     加一个 mod 时两边都要加;行上的英文名就是目录名。
    - `hanfang-sidebar` 的轨道视图 views/rail.js(空间行+终端图标横排);侧栏只有一个 mod
    - `hanfang-sidebar` better-sidebar 的分叉(agents 视图增强)
      机器备注:机器头上的便签图标 → 弹层 `views/machine-notes.js`(每台机器一组「名称:值」),
@@ -199,7 +222,11 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
 
 ## 验收清单(动过东西后)
 
-- 三个 hanfang mod:`herdr-app check` 通过、无 `*.error` 文件
+- 三个 hanfang mod:`herdr-app check` 通过、无 `*.error` 文件;改过 `hanfang-settings` 或它的 `prefs.js` 时,
+  四份 `prefs.js` 的比对在 `node --test mods/hanfang-settings/test/` 里;动过「汉坊 mod」页或 `mods.js` 时,
+  完工后确认 `~/.config/herdr-app/mods/`、`mods-disabled/` 和开始前一样(没有留下停用的 mod、没有多出 `mods-disabled/`)
+- 改完 mod 要 `herdr-app do app.restart`:偶尔返回 ok 但 app 没有自己起来(等 3 分钟仍连不上),
+  这时用 `open -g -a /Applications/Herdr.app` 重新打开,不要用带 `--restore-window` 的方式(会把窗口拉到前台)
 - zh-mods-patch 不变量:pristine+dict == 现场(社区 mod 是例外件)
 - 符号链接健康:自有件(13 mod + 布局 + programs/my-icons/主题)链接在位、无断链
   (`ls -l ~/.config/herdr-app/mods/ | grep '\->'`);例外件现场改过需拷回仓库

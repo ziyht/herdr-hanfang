@@ -10,6 +10,8 @@ import { panes, terminals, focused, props, theme, notify, shared, setShared, clo
 import { AGENTS, LABEL, LIVE, kindOf, parseLabel, commandFor, reconcile, dshUnlabelled, missingSince, dueSince, GONE_MS, SWEEP_MS, HISTORY_ID } from "./core.js";
 import { clip, ago } from "./sessions.js";
 import { resumeIo } from "./io.js";
+// 配置页的两个开关(恢复成功 / 失败时通不通知),读写在不 import herdr 的 prefs.js 里。
+import { loadPrefs } from "./prefs.js";
 
 const TEXT = { title: 13.5, body: 12.5, caption: 11 };
 // 每个会话行的 agent 名颜色。认得的给固定色,不认识的兜底,别让一行炸掉整个列表。
@@ -231,11 +233,13 @@ export default class Resume extends View {
       } catch {}
       if (ok) {
         this.forget(cx, terminal);
+        if (!loadPrefs({ shared, setShared }).rs2NotifyOk) return; // 配置页:关掉「恢复成功的通知」
         notify({ title: `已恢复 ${name} 会话`, level: "success", timeout: 4000, action: { name: "pane.focus", args: { terminal } } });
         return;
       }
     }
     this.forget(cx, terminal);
+    if (!loadPrefs({ shared, setShared }).rs3NotifyFail) return; // 配置页:关掉「恢复失败的警告」
     notify({ title: `没能恢复 ${name} 会话`, body: "在窗格图标上右键 →「恢复会话…」可以手动恢复。", level: "warning", timeout: 8000 });
   }
 

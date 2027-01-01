@@ -49,7 +49,7 @@ export default class WorkspaceChrome extends View {
     const collapsed = narrow();
     if (props()?.footer) {
       // 「设置」「添加机器」各占自然宽度, 横排一行。侧栏拖窄到放不下某个按钮的文字时,
-      // 那个按钮只留图标(从右边起让位); 连两个图标都放不下, 或收成轨道时, 上下叠放。
+      // 那个按钮只留图标(从右边起让位); 连三个图标都放不下, 或收成轨道时, 上下叠放。
       const { app, mode } = updates();
       const dot = div().size(6).rounded_full().bg(t.accent);
       const hasDot = Boolean(app.ready || (app.available && !(mode === "auto" && app.downloading)));
@@ -57,11 +57,12 @@ export default class WorkspaceChrome extends View {
       const ICON = 14, ICON_ONLY = 28; // 图标本身 / 只剩图标时的按钮宽度
       const dotRoom = 6 + IN; // 更新小圆点 + 它前面的间距
       let room = sidebarWidth() - 16; // 两侧各 8 的内边距
-      const bare = ICON_ONLY * 2 + GAP + (hasDot ? dotRoom : 0); // 两个只有图标的按钮
+      const bare = ICON_ONLY * 3 + GAP * 2 + (hasDot ? dotRoom : 0); // 三个只有图标的按钮
       const stacked = collapsed || room < bare;
       room -= bare;
       // 文字放得下才给, 从左往右: 一个按钮比只剩图标时多出 内边距 + 图标 + 间距 + 全角 13px 一个字。
-      const words = ["设置", "添加机器"].map((label) => {
+      // 「汉坊」是汉坊配置页的入口(标签筛选、会话标题、通知这些开关都在里面)。
+      const words = ["设置", "汉坊", "添加机器"].map((label) => {
         const more = PAD * 2 + ICON + IN + [...label].length * 13 - ICON_ONLY;
         const fits = !stacked && room >= more;
         if (fits) room -= more;
@@ -75,10 +76,11 @@ export default class WorkspaceChrome extends View {
         .when(text, (el) => el.child(div().min_w(0).truncate().child(label)));
       const settingsBtn = row("settings", "settings", "设置", false, () => run("app.settings"), words[0])
         .when(hasDot, (el) => el.child(words[0] ? dot : dot.absolute().top(5).right(6)));
-      const machine = row("machine", "plus", "添加机器", true, () => run("mod.open", { name: "machine-add-zh" }), words[1]);
+      const hanfang = row("hanfang", "sliders", "汉坊", false, () => run("mod.open", { name: "hanfang-settings" }), words[1]);
+      const machine = row("machine", "plus", "添加机器", true, () => run("mod.open", { name: "machine-add-zh" }), words[2]);
       return (stacked ? v_flex().size_full() : h_flex().w_full().flex_none().gap(GAP))
         .items_center().bg(t.chrome).border_t(1).border_color(t.border).px(stacked ? 0 : 8).pt(4).pb(8).text_size(13)
-        .child(settingsBtn).child(machine);
+        .child(settingsBtn).child(hanfang).child(machine);
     }
     return h_flex().size_full().bg(t.chrome).pl(collapsed ? 6 : 14).pr(10).gap(4).items_center().text_size(13.5)
       .when(window()?.platform === "macos" && !window()?.fullscreen && !collapsed, el => el.pl(76))

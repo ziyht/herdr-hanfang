@@ -3,6 +3,7 @@
 // would land. Nothing moves until release.
 import { spaces, panes, run, shared, setShared, closeOverlay, props } from "herdr";
 import { tabLabel } from "../title.js";
+import { loadPrefs } from "../prefs.js";
 import { duration } from "../settings.js";
 import { hideToolbarAction, tabMoveIndex } from "../actions/toolbar.js";
 
@@ -26,7 +27,8 @@ export const dragMethods = {
     const point = event.position ?? { x: 0, y: 0 };
     this.tabDrag = {
       id: tab.id,
-      label: tabLabel(tab, panes()), // 和标签栏上显示的名字一致
+      // 和标签栏上显示的名字一致(同一套起名规则,含配置页的「显示会话标题」开关)
+      label: tabLabel(tab, panes(), loadPrefs({ shared, setShared }).tb2SessionTitle),
       space: spaces().find((s) => s.active)?.id,
       start: point,
       point,
