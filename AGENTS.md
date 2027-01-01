@@ -100,18 +100,16 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
      「打开历史」打开的就是它):原样复制自 stefanoginella/herdr-powertools 主干 `304c7c7`(2026-12-15)的 packages/git-panel、
      packages/git-diff,界面还是英文,不走字典汉化。file-explorer 的 `menu.js` 按名字探测 `mods/git-diff/mod.json` 在不在,
      不在就不列这两项。git-diff 只显示指定的一个文件或提交,不能当面板入口单独打开。
-   - `hanfang-files` 原「浏览」面板(better-files 的分叉,带文件操作)。2026-12-15 起顶栏不再有「浏览」按钮,布局不再
-     引用它,代码和单测留在仓库里(`install.sh` 仍然链接它)。它的约定:
-     纯规则和 shell 脚本在
-     `files/fileops.js`(不 import herdr,单测 `node --test mods/hanfang-files/test/`,测试真的在临时目录里跑
-     `sh`);`actions/ops.js` 只负责出入口。菜单和对话框是短命的副本,不能自己执行操作:它们把请求写进共享状态
-     `hanfang-files.run`,由侧栏那一份 `runOps` 在目标机器上执行、刷新树。约定:路径一律绝对路径、当位置参数
-     传给 `sh -c`,脚本退出码 3 = 已存在(永不覆盖)、4 = 原路径不存在;删文件只在有 `trash` 命令的机器上进废纸篓,
-     否则 `rm -r`。`files/reads.js` 的 `readKey`(位置 + 返回上一级的层数)用来丢弃过期的读取,
-     加新的异步读取时 token 要带它、比较用 `this.readKey`,不要比 `this.key`。`herdr-app check <mod>` 会把
-     现场副本的定时器弄停(日志有 `stranded script tasks`),之后要 `herdr-app do app.restart` 才恢复。
-   - `hanfang-tabs` 标签栏:复制自社区 better-tabs(munza/herdr-mods 3.0.0),文案直接写成中文;
-     原版 better-tabs 仍在仓库里没动。汉坊自己的改动在 views/pane-icons.js:标签里每个窗格一个图标
+   - 早期的四个 mod 已于 2027-01-01 从仓库删掉:`hanfang-files`(早期「浏览」面板)、原版 `better-tabs`、`better-changes`
+     (早期「变更」面板)和 `files-zh`(Herdr 自带文件浏览器的汉化版)。**不要再把它们加回 OWN_MODS / COMMUNITY_MODS**,
+     也不要恢复 `zh-mods-patch/dicts/better-changes.json`。`branch-pr` 不再探测 better-changes:点 PR 里改动的文件,始终在浏览器里
+     打开这个 PR 的文件列表。还被引用、所以留下来的一个:`new-menu-zh`(标签栏「新建标签页」按钮 `openOverlay({ mod: "new-menu-zh" })`
+     打开它)。`better-icons` 的图标原来由 better-changes 读,现在没有代码读它,暂时还装着。
+     配置目录里旧的 `main-zh` 布局不属于这个仓库,它引用的 `files-zh` 已经不在了;按 Herdr 的接口说明,引用的 mod 缺失时块显示为缺席、
+     不能选到那个位置,等 mod 装回来才恢复。删 mod 之前要搜过整个仓库、`layouts/`、`keys.json`、`shared.json` 和其它 mod 的
+     `openOverlay` / `run("tab.new")`。
+   - `hanfang-tabs` 标签栏:复制自社区 better-tabs(munza/herdr-mods 3.0.0),文案直接写成中文,
+     之后按汉坊的需要改,和原版不再同步(mod.json 的 `cloned_from` 只是来源说明)。汉坊自己的改动在 views/pane-icons.js:标签里每个窗格一个图标
      (画法同侧栏轨道,最多 4 个,超出并成 +N,点图标选中标签并聚焦该窗格)。图标记忆与侧栏一致:
      终端回落 shell 后保留上次程序的图标(灰调);标签栏自己记在 localStorage `tabs.lastProg`,
      拿不到时读共享状态 `hanfang.lastProg`——那是 hanfang-sidebar 的 rail.js 存/公布自己的记忆

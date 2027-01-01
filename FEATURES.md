@@ -130,7 +130,7 @@ Win98 主题没有定义这几个底色,标题行和终端区会变成同一种�
 
 外部应用列表可以自己配:Herdr 主目录下的 `external-apps.json`,格式见 `mods/file-explorer/app-config.js`。没有这个文件时用内置的三个。
 
-顶栏原来的「文件」(herdr-nvim)和「浏览」(`hanfang-files`)两个按钮已经去掉,由这一个面板代替。`hanfang-files` 的代码还在仓库里,布局不再引用它。
+顶栏原来的「文件」(herdr-nvim)和「浏览」两个按钮已经去掉,由这一个面板代替。早期的「浏览」面板(`hanfang-files`)已经从仓库里删掉。
 
 <a id="editor"></a>
 ## 编辑器(`file-editor`、`editor-links`)
@@ -152,12 +152,14 @@ Win98 主题没有定义这几个底色,标题行和终端区会变成同一种�
 - 「Git: Write Commit Message」会把改动内容发给本机的 Claude、Codex 或 Copilot 命令行来写提交说明,只在这一条指令被执行时发送。
 - 差异查看器由 `git-diff` 提供,可以左右并排,也可以上下对照。它只显示指定的一个文件或提交,入口在「文件」面板右键菜单的「打开差异」「打开历史」,不能单独打开。
 
-`git-panel` 和 `git-diff` 复制自 herdr-powertools,界面还是英文。顶栏「变更」原来打开的是 `better-changes`,它仍随 `install.sh` 安装,布局不再用它。
+`git-panel` 和 `git-diff` 复制自 herdr-powertools,界面还是英文。顶栏「变更」原来打开的是社区版 `better-changes`,它已经从汉坊删掉。
 
 <a id="pr"></a>
 ## PR 面板和议题面板(`branch-pr`、`branch-issue`)
 
 顶栏「PR」「议题」。分别需要 GitHub CLI 和 `LINEARAPIKEY` 环境变量;缺少时只影响对应的面板。它们带的辅助程序是 macOS(arm64)版的。
+
+在 PR 面板里点一个改动的文件时,会在浏览器里打开这个 PR 的文件列表(打开的是列表页,不是这个文件的锚点)。
 
 <a id="move"></a>
 ## 移动标签页(`hanfang-move`)

@@ -9,10 +9,10 @@
 | 层 | 内容 | 来源 | 怎么装 |
 |---|---|---|---|
 | 布局 | `layouts/hanfang.json`:窗口的结构,决定每个位置放哪个 mod | 从 Herdr 自带的 main 布局改编 | 符号链接 |
-| 界面汉化 | `mods/*-zh`:菜单、通知、状态栏、指令面板、新建工作树等界面的中文版,以及 `files-zh`(给 herdr-nvim 用的文件面板) | 按 Herdr 0.1.21 自带的 mod 翻译 | 符号链接 |
-| 汉坊自制 | `hanfang-sidebar`、`hanfang-tabs`、`hanfang-tip`、`hanfang-links`、`hanfang-move`、`hanfang-resume`、`hanfang-files` | 自己写,或从社区 mod 改编 | 符号链接 |
+| 界面汉化 | `mods/*-zh`:菜单、通知、状态栏、指令面板、新建工作树等界面的中文版 | 按 Herdr 0.1.21 自带的 mod 翻译 | 符号链接 |
+| 汉坊自制 | `hanfang-sidebar`、`hanfang-tabs`、`hanfang-tip`、`hanfang-links`、`hanfang-move`、`hanfang-resume` | 自己写,或从社区 mod 改编 | 符号链接 |
 | 文件、编辑器、变更 | `file-explorer`、`file-editor`、`editor-links`、`git-panel`、`git-diff` | 复制自 [herdr-powertools](https://github.com/stefanoginella/herdr-powertools) | 拷贝;前三个的界面文字在源码里直接写成了中文 |
-| 其它社区 mod | `branch-pr`、`branch-issue`、`better-tabs`、`better-changes`、`better-icons`、`herdr-nvim`、`herdr-nvim-header` | [munza/herdr-mods](https://github.com/munza/herdr-mods)、[ChmaraX/herdr-nvim](https://github.com/ChmaraX/herdr-nvim) | 拷贝,再用字典把界面文字换成中文 |
+| 其它社区 mod | `branch-pr`、`branch-issue`、`better-icons`、`herdr-nvim`、`herdr-nvim-header` | [munza/herdr-mods](https://github.com/munza/herdr-mods)、[ChmaraX/herdr-nvim](https://github.com/ChmaraX/herdr-nvim) | 拷贝,再用字典把界面文字换成中文 |
 | 字典汉化 | `zh-mods-patch/`:对已安装的社区 mod 做整词替换。字典在 `dicts/`,原版快照在本机的 `pristine/` | 自己维护 | 安装器每次把引擎和字典同步到 Herdr 主目录 |
 | 图标和程序表 | `programs.json`(终端里每个程序用哪个图标)、`my-icons/`(Codex 的单色图标) | 自己维护 | 符号链接 |
 | 主题 | `themes/catppuccin.json` | Catppuccin Mocha 配色 | 符号链接,可选 |
@@ -21,7 +21,7 @@
 | 会话恢复的 hook | `resume-hooks/`:让 Claude Code 和 Codex 上报会话编号 | 自己维护 | 可选,`resume-hooks/install.sh` |
 | Hermes 状态桥 | `hermes-bridge/`:让 Hermes 终端向 Herdr 上报状态和上下文用量 | 自己维护 | 可选,`hermes-bridge/install.sh` |
 
-`hanfang-files` 是旧的「浏览」面板,布局已经不再引用它,代码留在仓库里。
+早期的「浏览」面板 `hanfang-files`、原版标签栏 `better-tabs`、社区版变更面板 `better-changes` 和文件浏览器汉化版 `files-zh` 已经不在仓库里:布局不用它们,也没有别的代码引用。
 
 ## 布局的结构
 

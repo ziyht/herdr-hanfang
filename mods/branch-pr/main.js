@@ -9,11 +9,11 @@
 //   actions/worktrees.js  a PR's checkouts
 //   actions/menus.js      the popup menus
 //   views/list.js, detail.js, conversation.js, checks.js, worktrees.js   the drawing
-//   views/files.js        the Files tab, and handing a file's diff to Better Changes
+//   views/files.js        the Files tab; a click on a file opens the PR's Files page
 // github/model.js says what GitHub's answers mean; views/ui.js holds every look.
 import { View } from "gpui-kit";
 import { InputState, TextareaState } from "gpui-base";
-import { spaces, panes, nextCommand, layout, readTextFile, appHome } from "herdr";
+import { spaces, panes, nextCommand, layout } from "herdr";
 import { loadSettings, duration } from "./settings.js";
 import { savedMethods } from "./state/saved.js";
 import { discoveryMethods } from "./github/discovery.js";
@@ -100,11 +100,6 @@ class PullRequests extends View {
     this.tab = DEFAULT_SETTINGS.list.default.tab;
     this.state = DEFAULT_SETTINGS.list.default.state;
     this.applySettings(cx);
-    // shortcut: checked once, so installing Better Changes takes effect after the next reload.
-    this.hasBetterChanges = false;
-    readTextFile(`${appHome()}/mods/better-changes/mod.json`)
-      .then((raw) => (this.hasBetterChanges = raw !== null))
-      .catch(() => {});
     this.search = InputState.new({ placeholder: "Search · #482, text, author:login" });
     this.search.on("change", (_e, cx) => {
       if (!this.restoringSearch) this.searchChanged(cx);

@@ -5,8 +5,8 @@ This product includes:
 1. Chinese-language derivative works of the Herdr desktop app's shipped mods
    and frame screens (https://herdr.dev, Apache License 2.0):
 
-   - mods/*-zh/ are Chinese translations of Herdr's shipped mods (files,
-     machine-add, menu, pane, picker, toast, workspace-chrome,
+   - mods/*-zh/ are Chinese translations of Herdr's shipped mods (machine-add,
+     menu, pane, picker, toast, workspace-chrome,
      workspace-status, worktree), cloned at Herdr 0.1.16 and translated.
    - zh-patch/zh/*.js are Chinese translations of Herdr's shipped mod and
      frame sources (confirm, prompt, peek, help; frame settings, palette,
@@ -19,12 +19,11 @@ This product includes:
 
 2. Bundled community mods, unmodified except where noted:
 
-   - mods/better-tabs, mods/better-changes, mods/better-icons,
-     mods/branch-pr, mods/branch-issue from munza/herdr-mods (Apache License
+   - mods/better-icons, mods/branch-pr, mods/branch-issue from munza/herdr-mods (Apache License
      2.0):
      https://github.com/munza/herdr-mods
-     mods/hanfang-files, mods/hanfang-sidebar and mods/hanfang-tabs derive
-     from that repo's better-files, better-sidebar and better-tabs.
+     mods/hanfang-sidebar and mods/hanfang-tabs derive
+     from that repo's better-sidebar and better-tabs.
      Shipped as the English originals; zh-mods-patch/dicts/*.json provide
      Chinese translations applied in place (dictionary-based string
      replacement) at install time.

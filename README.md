@@ -274,7 +274,7 @@ osascript -e 'quit app "Herdr"'; sleep 3; open -a Herdr
 2. 社区的 mod 原样复制到 `mods` 下,然后运行 `python3 zh-mods-patch/apply.py`。
 3. 运行 `herdr-app do layout.switch --name hanfang`。
 
-请不要打开旧的文件面板 `hanfang-files`:没有 `trash` 命令的系统上它会把文件直接删除,而确认框写的是「移到废纸篓」。汉坊布局已经不用这个面板。
+汉坊早期的文件面板 `hanfang-files` 和英文原版的标签栏 `better-tabs` 已经从仓库里删掉:布局不用它们,也没有别的代码引用它们。旧的「浏览」面板在没有 `trash` 命令的系统上会把文件直接删除,而确认框写的是「移到废纸篓」;旧版本留下的这个面板不要再打开。
 
 ## 升级
 
@@ -284,7 +284,7 @@ Herdr 升级后,把每个 `mods/<name>-zh` 与新版 `mods/<name>` 逐对比较,
 
 Apache-2.0,见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)。
 
-- `hanfang-sidebar`、`hanfang-tabs`、`hanfang-files` 由 [munza/herdr-mods](https://github.com/munza/herdr-mods) 里的 better-sidebar、better-tabs、better-files 改编而来(Apache-2.0);better-changes、better-icons、branch-pr、branch-issue 也来自这个仓库。
+- `hanfang-sidebar`、`hanfang-tabs` 由 [munza/herdr-mods](https://github.com/munza/herdr-mods) 里的 better-sidebar、better-tabs 改编而来(Apache-2.0);better-icons、branch-pr、branch-issue 也来自这个仓库。
 - `file-explorer`、`file-editor`、`editor-links`、`git-panel`、`git-diff` 复制自 [stefanoginella/herdr-powertools](https://github.com/stefanoginella/herdr-powertools)(2026-12-15 的主干)。前三个的界面文字改成了中文。`file-explorer/icons` 里是 Material Design 图标(MIT),许可见该目录。
 - `herdr-nvim`、`herdr-nvim-header` 来自 [ChmaraX/herdr-nvim](https://github.com/ChmaraX/herdr-nvim)(MIT,header 有本地修改)。
 - `mods/*-zh` 和 `zh-patch/` 由 Herdr 自带的 mod 和界面源码翻译而来,部分译文借自 [yzj160212/herdr-zh](https://github.com/yzj160212/herdr-zh)(Apache-2.0)。

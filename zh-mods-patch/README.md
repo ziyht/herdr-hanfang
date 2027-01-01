@@ -15,7 +15,6 @@ tools/extract.py        JS 字符串字面量提取器（递归下降，处理�
 
 | mod | 条目 | 说明 |
 |---|---|---|
-| better-changes | 62 | 变更面板全部界面文案 |
 | herdr-nvim | 82 | 文件树/选择器/卡片/对话框/预览/通知；`recipe:` 字段刻意留英文（对齐上游 RECIPE.md 便于升级比对） |
 | branch-pr | 150 | PR 面板；**发给 agent 的 prompt 刻意留英文**（对 LLM 更稳） |
 | branch-issue | 106 | 议题面板；同样 prompt 留英文 |
@@ -23,7 +22,7 @@ tools/extract.py        JS 字符串字面量提取器（递归下降，处理�
 ## 翻译约定（与 -zh 系列一致）
 
 - Agent / Worktree / Herdr / nvim / PR 等术语保留英文
-- 全角标点、… 省略号；加载中… / 正在加载文件… 等 files-zh 既有句式
+- 全角标点、… 省略号；加载中… / 正在加载文件… 等既有句式
 - `pad(n, "词")` 有英文复数加 s 的行为，中文必须传两个参数：`pad(n, "条话题", "条话题")`
 
 ## 写字典的坑（重要）
