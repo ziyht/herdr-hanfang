@@ -104,10 +104,11 @@ TARGETS 里解析,不要在 install.sh 里另抄一份。
      (早期「变更」面板)和 `files-zh`(Herdr 自带文件浏览器的汉化版)。**不要再把它们加回 OWN_MODS / COMMUNITY_MODS**,
      也不要恢复 `zh-mods-patch/dicts/better-changes.json`。`branch-pr` 不再探测 better-changes:点 PR 里改动的文件,始终在浏览器里
      打开这个 PR 的文件列表。还被引用、所以留下来的一个:`hanfang-new-menu`(标签栏「新建标签页」按钮 `openOverlay({ mod: "hanfang-new-menu" })`
-     打开它)。`better-icons` 的图标原来由 better-changes 读,现在没有代码读它,暂时还装着。
-     配置目录里旧的 `main-zh` 布局不属于这个仓库,它引用的 `files-zh` 已经不在了;按 Herdr 的接口说明,引用的 mod 缺失时块显示为缺席、
-     不能选到那个位置,等 mod 装回来才恢复。删 mod 之前要搜过整个仓库、`layouts/`、`keys.json`、`shared.json` 和其它 mod 的
-     `openOverlay` / `run("tab.new")`。
+     打开它)。`better-icons` 的图标原来由 better-changes 读;仓库里的代码已经不读它,但配置目录里装着的社区 mod `better-files`
+     仍按路径读 `mods/better-icons`,所以还留着。
+     配置目录里旧的 `main-zh` 布局(汉坊最早那个版本的 `layouts/main-zh.json`)引用的 mod 都已经删掉或改名,Herdr 的布局列表里
+     也没有它;这个文件和它在 `layouts/.state/` 里的状态文件已于 2027-01-01 删除,不要加回来。删 mod 之前要搜过整个仓库、`layouts/`、
+     `keys.json`、`shared.json` 和其它 mod 的 `openOverlay` / `run("tab.new")`。
    - `hanfang-tabs` 标签栏:复制自社区 better-tabs(munza/herdr-mods 3.0.0),文案直接写成中文,
      之后按汉坊的需要改,和原版不再同步(mod.json 的 `cloned_from` 只是来源说明)。汉坊自己的改动在 views/pane-icons.js:标签里每个窗格一个图标
      (画法同侧栏轨道,最多 4 个,超出并成 +N,点图标选中标签并聚焦该窗格)。图标记忆与侧栏一致:
